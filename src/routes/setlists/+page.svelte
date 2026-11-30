@@ -21,7 +21,7 @@
   import { goto } from '$app/navigation';
   import { t, lang } from '$lib/i18n';
   import { formatDuration, formatDate, cn } from '$lib/utils';
-  import EventCalendar from '$components/shared/EventCalendar.svelte';
+  import PlanCalendar from '$components/shared/PlanCalendar.svelte';
   import { localDate } from '$lib/rehearsals';
   import { setlistEmojis } from '$lib/setlistEmoji';
   import { calendarStore } from '$lib/store/calendar';
@@ -48,27 +48,23 @@
   const songCount = (sl: Setlist) => sl.entries.filter(e => e.songId).length;
   const totalMinutes = (sl: Setlist) => sl.entries.reduce((n, e) => n + (e.breakMinutes ?? (e.songId ? (e.song?.lengthMinutes ?? 5) : 0)), 0);
   // Default order: date, newest first; undated last.
-  // Info-only calendar: setlists by date (undated ones are not shown there).
   const today = localDate();
-  const byDate = $derived((setlistsQ.data ?? []).reduce((acc, sl) => { if (sl.date) (acc[sl.date] ??= []).push(sl); return acc; }, {} as Record<string, Setlist[]>));
   // Hover link between list items and calendar days: the hovered item's date or the hovered day's date.
   const hoverIso = useStore(calendarStore, s => s.hoverIso);
   const { setHoverIso } = calendarStore.getState();
-  // Day picked by clicking an empty calendar day; prefills the date of a new setlist (today when nothing is picked).
-  const selectedIso = useStore(setlistListStore, s => s.selectedIso);
-  const monthIso = useStore(setlistListStore, s => s.monthIso);
-  const { setSelectedIso, setMonthIso } = setlistListStore.getState();
+  // The day picked in the calendar filters the list on the right and prefills the date of a new setlist (today when nothing is picked).
+  const selectedDate = useStore(calendarStore, s => s.selectedDate);
   function toggleNew() {
     const open = !setlistListStore.getState().showNew;
-    if (open) setField({ date: $selectedIso ?? today });
+    if (open) setField({ date: $selectedDate ?? today });
     setShowNew(open);
   }
   function openNew() {
-    setField({ date: $selectedIso ?? today });
+    setField({ date: $selectedDate ?? today });
     setShowNew(true);
   }
   const emojiOf = $derived(setlistEmojis(setlistsQ.data ?? []));
-  const sorted = $derived([...(setlistsQ.data ?? [])].sort((a, b) => {
+  const sorted = $derived([...(setlistsQ.data ?? [])].filter(sl => !$selectedDate || sl.date === $selectedDate).sort((a, b) => {
     if (!a.date && !b.date) return 0;
     if (!a.date) return 1;
     if (!b.date) return -1;
@@ -157,29 +153,15 @@
     </Empty.Root>
   {:else}
     <div class="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] items-start gap-6 max-mid:grid-cols-1 max-mid:gap-4">
-    <EventCalendar
-      items={byDate}
-      selected={$selectedIso}
-      placeholder={$monthIso}
-      onplaceholderchange={setMonthIso}
-      onselect={iso => { if (iso && byDate[iso]?.length) goto(`${base}/setlists/${byDate[iso][0].id}`); else setSelectedIso(iso); }}
-      lang={$lang}
-      label={$t.nav.setlists}
-      dayLabel={(iso, lists) => lists.length ? `${formatDate(iso, $lang)} · ${lists.map(l => l.name).join(', ')}` : formatDate(iso, $lang)}
-    >
-      {#snippet dayContent({ items: lists, past })}
-        {#if lists.length}
-          <!-- One fixed-height row (the cell never grows): two emoji, or one emoji and «+N» when there are more. -->
-          {@const shown = lists.length > 2 ? 1 : lists.length}
-          <span class="flex h-5 w-full items-center justify-center gap-0.5">
-            {#each lists.slice(0, shown) as sl (sl.id)}
-              <span class={cn('no-tint inline-flex items-center justify-center text-[1.25rem] leading-none', past && 'opacity-60')} title={sl.name}>{emojiOf.get(sl.id)}</span>
-            {/each}
-            {#if lists.length > shown}<span class="text-micro leading-none text-muted-foreground group-data-selected/day:text-primary-foreground">+{lists.length - shown}</span>{/if}
-          </span>
-        {/if}
-      {/snippet}
-    </EventCalendar>
+    <PlanCalendar />
+    <section class="min-w-0" aria-live="polite">
+    {#if $selectedDate}<h2 class="mb-3 text-base font-bold">{formatDate($selectedDate, $lang)}</h2>{/if}
+    {#if sorted.length === 0}
+      <Empty.Root class="border py-6">
+        <Empty.Header><Empty.Title class="text-body-lg font-normal text-muted-foreground">{$t.setlists.emptyDay}</Empty.Title></Empty.Header>
+        {#if $canWrite}<Empty.Content><Button variant="outline" size="sm" onclick={openNew}>{$t.setlists.newBtn.replace(/^\+\s*/, '')}</Button></Empty.Content>{/if}
+      </Empty.Root>
+    {/if}
     <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
       {#each sorted as sl (sl.id)}
         {@const dateTime = [sl.date ? formatDate(sl.date, $lang) : '', sl.startTime ? `⏱ ${sl.startTime}` : ''].filter(Boolean).join(' · ')}
@@ -220,6 +202,7 @@
         </li>
       {/each}
     </ul>
+    </section>
     </div>
   {/if}
 </div>

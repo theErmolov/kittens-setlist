@@ -95,6 +95,7 @@ Before implementing UI, inspect the closest existing page/form and reuse its com
 
 ### Rehearsal-specific decisions
 
+- The calendar is one shared component (`PlanCalendar`) on both the setlists and rehearsals pages: every day shows its setlists (emoji) and rehearsals (start-time chips). Clicking a day selects it (state in `calendarStore`, shared by both pages) and filters the page's list; if the day only has items of the other kind, the app switches to that page.
 - The list is a calendar with a side panel on the right (below the calendar on mobile). By default no day is selected and the panel shows "Ближайшие" (upcoming rehearsals); selecting a day swaps the panel to that day's rehearsals, and a "Clear" button in the calendar header (visible only while a day is selected) goes back to the upcoming list. Calendar days are coloured by time (past muted, today highlighted).
 - Rehearsals are available to admins and writers. Linked-event participants include guests, not just permanent band musicians; attendees are selected by default.
 - Planning exposes date and start time, without end-time or timezone fields. Timezone is inferred.

@@ -6,43 +6,19 @@ import { createStore } from 'zustand/vanilla';
 import type { RehearsalDraft, RehearsalSong, Setlist, Song } from '$lib/types';
 import { closestUpcomingSetlist, localDate, plannedRehearsalAttendees, upcomingSetlists } from '$lib/rehearsals';
 
-const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1);
-
-/* ---------- list page ---------- */
+/* ---------- list page ---------- (the calendar's selected day and month live in the shared `calendarStore`) */
 interface ListState {
-  /** ISO day picked in the calendar; null = nothing selected (side panel shows the upcoming rehearsals). */
-  selectedDate: string | null;
-  month: Date;
   showNew: boolean;
   initial: Partial<RehearsalDraft>;
   reset: () => void;
-  /** Calendar navigation: show `month` (the selection is left untouched). */
-  setMonth: (month: Date) => void;
-  /** Selects a day (also showing its month); picking the selected day again clears it. */
-  selectDay: (date: Date) => void;
-  clearDay: () => void;
-  goToday: () => void;
   openNew: (initial: Partial<RehearsalDraft>) => void;
   closeNew: () => void;
 }
 
-export const rehearsalListStore = createStore<ListState>((set, get) => ({
-  selectedDate: null,
-  month: monthStart(),
+export const rehearsalListStore = createStore<ListState>(set => ({
   showNew: false,
   initial: {},
-  reset: () => set({ selectedDate: null, month: monthStart(), showNew: false, initial: {} }),
-  setMonth: target => {
-    const month = monthStart(target);
-    if (month.getTime() !== get().month.getTime()) set({ month });
-  },
-  selectDay: date => {
-    const { month, selectedDate } = get();
-    const iso = localDate(date);
-    set({ selectedDate: iso === selectedDate ? null : iso, ...(date.getFullYear() !== month.getFullYear() || date.getMonth() !== month.getMonth() ? { month: monthStart(date) } : {}) });
-  },
-  clearDay: () => set({ selectedDate: null }),
-  goToday: () => set({ month: monthStart() }),
+  reset: () => set({ showNew: false, initial: {} }),
   openNew: initial => set({ initial, showNew: true }),
   closeNew: () => set({ showNew: false }),
 }));

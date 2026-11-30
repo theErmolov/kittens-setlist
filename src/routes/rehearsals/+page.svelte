@@ -10,21 +10,19 @@
   import { lang } from '$lib/i18n';
   import { rehearsalText as rt } from '$lib/rehearsalI18n';
   import type { RehearsalDraft } from '$lib/types';
-  import { isUpcoming, localDate } from '$lib/rehearsals';
-  import { cn } from '$lib/utils';
+  import { isUpcoming } from '$lib/rehearsals';
   import { formatDate } from '$lib/utils';
   import { rehearsalsQuery, setlistsQuery, musiciansQuery, songsQuery } from '$lib/query/queries';
   import { prefetchRehearsals } from '$lib/query/prefetch';
   import { useCreateRehearsal } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
   import { rehearsalListStore as list } from '$lib/store/rehearsals';
+  import { calendarStore } from '$lib/store/calendar';
   import { Button } from '$components/ui/button';
   import { Alert, AlertDescription } from '$components/ui/alert';
-  import EventCalendar from '$components/shared/EventCalendar.svelte';
+  import PlanCalendar from '$components/shared/PlanCalendar.svelte';
   import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '$components/ui/empty';
-  import { isPastRehearsal, rehearsalTime, timeChip } from '$components/rehearsals/classes';
   import IconButton from '$components/shared/IconButton.svelte';
-  import ButtonRow from '$components/shared/ButtonRow.svelte';
   import PageControlsDivider from '$components/shared/PageControlsDivider.svelte';
   import PageControls from '$components/shared/PageControls.svelte';
   import * as Breadcrumb from '$components/ui/breadcrumb';
@@ -33,9 +31,8 @@
   import RehearsalForm from '$components/rehearsals/RehearsalForm.svelte';
 
   list.getState().reset();
-  const { setMonth, selectDay, clearDay, goToday, openNew, closeNew } = list.getState();
-  const selectedDate = useStore(list, s => s.selectedDate);
-  const month = useStore(list, s => s.month);
+  const { openNew, closeNew } = list.getState();
+  const selectedDate = useStore(calendarStore, s => s.selectedDate);
   const showNew = useStore(list, s => s.showNew);
   const initial = useStore(list, s => s.initial);
   const enabled = $derived(!$authLoading && $canAccessRehearsals);
@@ -50,12 +47,6 @@
   const error = $derived(!loading && queries.some(q => q.isError) ? $rt.error : '');
   const upcoming = $derived(rehearsals.filter(r => isUpcoming(r)).sort((a,b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)));
   const daySessions = $derived(rehearsals.filter(r => r.date === $selectedDate).sort((a,b) => a.startTime.localeCompare(b.startTime)));
-  const monthLabel = $derived(new Intl.DateTimeFormat($lang === 'ru' ? 'ru-RU' : 'en-GB', { month: 'long', year: 'numeric' }).format($month));
-  // Calendar <-> store bridge: the selected day and the visible month live in the Zustand list store.
-  const countByDate = $derived(rehearsals.toSorted((a, b) => a.startTime.localeCompare(b.startTime)).reduce((acc, r) => { (acc[r.date] ??= []).push(r); return acc; }, {} as Record<string, typeof rehearsals>));
-  // Keep the calendar on the month shown by the store, even when the selected day lives in another month.
-  const monthIso = $derived(localDate($month));
-  const placeholderIso = $derived($selectedDate && $selectedDate.slice(0, 7) === monthIso.slice(0, 7) ? $selectedDate : monthIso);
   let handledNew = false;
   $effect(() => {
     if ($authLoading) return;
@@ -102,35 +93,7 @@
     <Alert variant="destructive" class="flex items-center justify-between gap-3"><AlertDescription>{error}</AlertDescription><Button variant="outline" size="sm" onclick={load}>{$rt.retry}</Button></Alert>
   {:else}
     <div class="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] items-start gap-6 max-mid:grid-cols-1 max-mid:gap-4">
-      <EventCalendar
-        items={countByDate}
-        selected={$selectedDate}
-        onselect={iso => { if (iso) { const [y, m, d] = iso.split('-').map(Number); selectDay(new Date(y, m - 1, d)); } else clearDay(); }}
-        placeholder={placeholderIso}
-        onplaceholderchange={iso => { const [y, m] = iso.split('-').map(Number); setMonth(new Date(y, m - 1, 1)); }}
-        lang={$lang}
-        label={monthLabel}
-        prevLabel={$rt.previous}
-        nextLabel={$rt.next}
-        dayLabel={(iso, sessions) => `${formatDate(iso, $lang)} · ${sessions.length}`}
-      >
-        {#snippet toolbar()}
-          <ButtonRow>
-            <IconButton icon="↩️" label={$rt.clearDay} onclick={clearDay} class={$selectedDate ? '' : 'invisible'} disabled={!$selectedDate} />
-            <IconButton icon="📆" label={$rt.today} onclick={goToday} />
-          </ButtonRow>
-        {/snippet}
-        {#snippet dayContent({ items: sessions })}
-          {#if sessions.length}
-            <span class="flex w-full flex-col items-center gap-0.5">
-              {#each sessions.slice(0, 3) as session (session.id)}
-                <span class={cn('inline-flex w-full max-w-13 items-center justify-center rounded border px-0.5 text-micro leading-[1.35] tabular-nums', timeChip(isPastRehearsal(session), session.cancelled), 'group-data-selected/day:border-primary-foreground/60 group-data-selected/day:text-primary-foreground')}>{session.startTime.slice(0, 5)}</span>
-              {/each}
-              {#if sessions.length > 3}<span class="text-micro leading-none text-muted-foreground group-data-selected/day:text-primary-foreground">+{sessions.length - 3}</span>{/if}
-            </span>
-          {/if}
-        {/snippet}
-      </EventCalendar>
+      <PlanCalendar />
       <section class="min-w-0" aria-live="polite">
         {#if $selectedDate}
           <h2 class="mb-3 text-base font-bold">{formatDate($selectedDate, $lang)}</h2>
