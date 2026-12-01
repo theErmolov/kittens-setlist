@@ -62,6 +62,8 @@ interface EditorUi {
   /** songId of the entry being edited / whose lyrics are open (the entry comes from the setlist query). */
   editingEntryId: string | null;
   lyricsViewEntryId: string | null;
+  /** songId of the entry whose private comment is open in the lyrics overlay (shown instead of the song text). */
+  noteViewEntryId: string | null;
   selectedMusician: string | null;
   filterNotReady: boolean;
   filterText: string;
@@ -221,7 +223,7 @@ const emptyMeta = (): SetlistMeta => ({ name: '', date: '', startTime: '', vibe:
 
 const initialUi = (): EditorUi => ({
   showAddModal: false, showSetlistOnlyModal: false,
-  editingBreakOrder: null, editingEntryId: null, lyricsViewEntryId: null,
+  editingBreakOrder: null, editingEntryId: null, lyricsViewEntryId: null, noteViewEntryId: null,
   selectedMusician: null, filterNotReady: false, filterText: '', filterOpen: false,
   activeSubsetId: null, draftSubsetName: '',
   draggedEntryKey: null, overEntryKey: null, overEntrySide: 'before',

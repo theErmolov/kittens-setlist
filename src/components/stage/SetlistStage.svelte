@@ -57,9 +57,11 @@
   const mobile = useStore(noteStore, s => s.mobile);
   const unplayedToBottom = useStore(stageStore, s => s.unplayedToBottom);
   const lyricsSongId = useStore(stageStore, s => s.lyricsSongId);
+  const noteSongId = useStore(stageStore, s => s.noteSongId);
+  const noteEntry = $derived($noteSongId ? localEntries.find(e => e.songId === $noteSongId) ?? null : null);
   const lyricsEntry = $derived($lyricsSongId ? localEntries.find(e => e.songId === $lyricsSongId) ?? null : null);
   const now = useStore(stageStore, s => s.now);
-  const { setCategoryFilter, setSelectedMusician, toggleFilterOpen, toggleUnplayedToBottom, setLyricsSong } = stageStore.getState();
+  const { setCategoryFilter, setSelectedMusician, toggleFilterOpen, toggleUnplayedToBottom, setLyricsSong, setNoteSong } = stageStore.getState();
 
   onMount(() => {
     const presence = new PresenceController(setlistRoom(setlistId), 'setlist');
@@ -237,6 +239,10 @@
     song: lyricsEntry.song,
     onclose: () => setLyricsSong(null),
     onsavetranspose: lyricsEntry.setlistOnly ? (song) => saveSetlistOnlyTranspose(lyricsEntry!, song) : undefined,
+  } : noteEntry?.song ? {
+    song: noteEntry.song,
+    note: noteEntry.personalComment ?? '',
+    onclose: () => setNoteSong(null),
   } : null}
 >
   {#snippet title()}

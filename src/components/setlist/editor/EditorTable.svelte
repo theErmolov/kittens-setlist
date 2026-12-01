@@ -32,7 +32,6 @@
   import { useEditorData } from './editorData.svelte';
   import { useStore as useZustand } from '$lib/store/bridge';
   import { dragModeStore } from '$lib/store/drag';
-  import { notePopoverStore } from '$lib/store/notePopover';
   import PersonalNotePopover from '$components/shared/PersonalNotePopover.svelte';
   const dragEnabled = useZustand(dragModeStore, s => s.enabled);
 
@@ -577,7 +576,7 @@
                     pct={entryProgressPct(entry)}
                     stageOf={(name) => entryStage(entry, name)}
                     personalNote={entry.personalComment}
-                    onpersonal={(anchor) => notePopoverStore.getState().toggle(key, entry.personalComment ?? '', anchor)}
+                    onpersonal={() => actions.patch({ noteViewEntryId: entry.songId ?? null })}
                     permanentNames={data.allMusicians}
                     bubbleMusicians={data.columnMusicians}
                     compactEdit={$currentUser?.status === 'approved' && $activeSubsetId === null ? () => actions.patch({ editingEntryId: entry.songId ?? null }) : undefined}

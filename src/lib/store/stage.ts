@@ -21,12 +21,15 @@ interface StageState {
   unplayedToBottom: boolean;
   /** songId of the setlist entry whose lyrics are open (the entry comes from the setlist query). */
   lyricsSongId: string | null;
+  /** songId of the setlist entry whose private comment is open (in the lyrics overlay, instead of the song text). */
+  noteSongId: string | null;
   now: Date;
   setCategoryFilter: (v: Set<Category>) => void;
   setSelectedMusician: (v: string) => void;
   toggleFilterOpen: () => void;
   toggleUnplayedToBottom: () => void;
   setLyricsSong: (songId: string | null) => void;
+  setNoteSong: (songId: string | null) => void;
   tick: () => void;
   reset: () => void;
 }
@@ -42,17 +45,19 @@ export const stageStore = createStore<StageState>((set, get) => ({
   filterOpen: false,
   unplayedToBottom: false,
   lyricsSongId: null,
+  noteSongId: null,
   now: new Date(),
   setCategoryFilter: categoryFilter => set({ categoryFilter }),
   setSelectedMusician: selectedMusician => set({ selectedMusician }),
   toggleFilterOpen: () => set({ filterOpen: !get().filterOpen }),
   toggleUnplayedToBottom: () => set({ unplayedToBottom: !get().unplayedToBottom }),
   setLyricsSong: lyricsSongId => set({ lyricsSongId }),
+  setNoteSong: noteSongId => set({ noteSongId }),
   tick: () => set({ now: new Date() }),
   // selectedMusician is persisted and intentionally survives a reset
   reset: () => set({
     categoryFilter: new Set<Category>(), sortKey: 'default', onlyWithComment: false,
-    filterOpen: false, unplayedToBottom: false, lyricsSongId: null, now: new Date(),
+    filterOpen: false, unplayedToBottom: false, lyricsSongId: null, noteSongId: null, now: new Date(),
   }),
 }));
 

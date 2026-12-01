@@ -87,7 +87,7 @@
   <div class="flex justify-start"><ReminderPreferences /></div>
 </div>
 {/if}
-<div class="w-full px-3 pt-3 pb-4 max-mid:px-2.5 max-mid:pb-[calc(52px+env(safe-area-inset-bottom))]">
+<div class="w-full px-3 pt-3 pb-4 max-mid:px-2.5 max-mid:pb-[calc(68px+env(safe-area-inset-bottom))]">
   {#if loading}<LoadingCat />
   {:else if error}
     <Alert variant="destructive" class="flex items-center justify-between gap-3"><AlertDescription>{error}</AlertDescription><Button variant="outline" size="sm" onclick={load}>{$rt.retry}</Button></Alert>

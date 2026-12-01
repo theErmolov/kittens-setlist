@@ -52,7 +52,7 @@
     ontogglefilter: () => void;
     /** Small screens use a fixed bottom bar and drawer for the filters instead of the header button. */
     mobileBar?: boolean;
-    lyrics?: { song: Song; onclose: () => void; onsavetranspose?: (song: Song) => Promise<Song> } | null;
+    lyrics?: { song: Song; note?: string; onclose: () => void; onsavetranspose?: (song: Song) => Promise<Song> } | null;
   } = $props();
 </script>
 
@@ -94,6 +94,6 @@
   {@render footer?.()}
 
   {#if lyrics}
-    <LyricsOverlay song={lyrics.song} onclose={lyrics.onclose} onsavetranspose={lyrics.onsavetranspose} />
+    <LyricsOverlay song={lyrics.song} onclose={lyrics.onclose} note={lyrics.note} onsavetranspose={lyrics.onsavetranspose} />
   {/if}
 </div>
