@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { pushState } from '$app/navigation';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import { INSTRUMENT_ICONS } from '$lib/utils';
   import { browser } from '$app/environment';
   import type { Song, Category, MusicianRole, Instrument, BandMusician, LearningStage } from '$lib/types';
@@ -29,6 +30,7 @@
     musicians,
     mode = 'backlog',
     personalOnly = false,
+    routed = false,
     onclose,
     onsave,
     ondelete,
@@ -39,6 +41,8 @@
     musicians: BandMusician[];
     mode?: 'backlog' | 'entry' | 'setlist-only';
     personalOnly?: boolean;
+    /** The page keeps the dialog in the URL (and owns its history entry), so the dialog adds none. */
+    routed?: boolean;
     onclose: () => void;
     onsave: (s: Song) => Promise<void> | void;
     ondelete?: () => void;
@@ -46,7 +50,8 @@
     onremove?: () => void;
   } = $props();
 
-  songEditStore.getState().init(song, musicians, mode);
+  // The store is seeded once; the parent mounts a fresh dialog for another song.
+  untrack(() => songEditStore.getState().init(song, musicians, mode));
   const draftStore = useStore(songEditStore, s => s.draft);
   const guestRowsStore = useStore(songEditStore, s => s.guestRows);
   const activeTab = useStore(songEditStore, s => s.activeTab);
@@ -132,8 +137,8 @@
   }
 
   onMount(() => {
-    if (!browser || !below('mid').matches) return;
-    history.pushState({ kittenModal: true }, '');
+    if (!browser || routed || !below('mid').matches) return;
+    pushState('', { kittenModal: true });
     historyPushed = true;
     window.addEventListener('popstate', handlePopstate);
   });
@@ -233,7 +238,7 @@
 <!-- Always mounted by its parent while visible, so `open` is constant and any dismissal (X, Esc, outside) goes through closeModal. -->
 <Dialog.Root open onOpenChange={(open) => { if (!open) closeModal(); }}>
   <Dialog.Content
-    class="flex h-[min(820px,calc(100dvh-2rem))] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:max-w-190 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
+    class="flex h-[min(820px,calc(100dvh-2rem))] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:max-w-190 max-mid:z-65 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
   >
     <Dialog.Header class="shrink-0 pr-8">
       <Dialog.Title class="text-title leading-tight font-bold">{modalTitle}</Dialog.Title>

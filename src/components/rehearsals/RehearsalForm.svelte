@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import RehearsalSelection from './RehearsalSelection.svelte';
   import { createQuery } from '@tanstack/svelte-query';
   import { mergeRehearsalSongs, closestUpcomingSetlist, upcomingSetlists } from '$lib/rehearsals';
@@ -25,7 +26,7 @@
   } = $props();
   const setlistsQ = createQuery(() => setlistsQuery());
   const setlists = $derived(setlistsQ.data ?? []);
-  form.getState().init(initial, setlistsQ.data ?? []);
+  untrack(() => form.getState().init(initial, setlistsQ.data ?? [])); // seeded once, when the dialog opens
   const { patch } = form.getState();
   const dateText = useStore(form, s => s.dateText);
   const startTime = useStore(form, s => s.startTime);

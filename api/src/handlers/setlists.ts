@@ -1,7 +1,8 @@
 import { personalResponse, stripPersonalComments, copyPersonalComments, clearPersonalComments } from '../lib/personal-comments.js';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { dbGet, dbPut, dbDelete, dbScan } from '../lib/dynamo.js';
-import { err } from '../lib/response.js';
+import { err, ok } from '../lib/response.js';
+import { summarizeSetlist } from '../lib/setlist-summary.js';
 import type { Setlist, SetlistEntry, SetlistSubset, Song, LearningStage, User } from '../lib/types.js';
 import { logAudit, diffSummary, stageLabel, musiciansDiff } from '../lib/audit.js';
 import { appendSongsToSetlist, nextVisualOrder, normalizeSubsetNames } from '../lib/setlist-entries.js';
@@ -26,8 +27,10 @@ export async function setlistsHandler(event: APIGatewayProxyEventV2, strippedPat
   // /setlists — collection
   if (!id) {
     if (method === 'GET') {
+      // Summaries only (no entries, so no personal comments to resolve); the entries come from GET /setlists/:id.
       const items = await dbScan<Setlist>(TABLE);
-      return personalResponse(items, user);
+      const res = ok(items.map(summarizeSetlist));
+      return { ...res, headers: { ...res.headers, 'Cache-Control': 'private, no-store' } };
     }
     if (method === 'POST') {
       const { name, date, startTime, vibe } = JSON.parse(event.body ?? '{}') as { name: string; date?: string; startTime?: string; vibe?: boolean };

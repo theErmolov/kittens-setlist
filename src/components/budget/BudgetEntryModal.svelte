@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pushState } from '$app/navigation';
   import { onMount, onDestroy } from 'svelte';
   import { browser } from '$app/environment';
   import { createQuery } from '@tanstack/svelte-query';
@@ -16,7 +17,7 @@
   import { useStore } from '$lib/store/bridge';
   import { below } from '$lib/breakpoints';
   import { budgetStore } from '$lib/store/shell';
-  import type { BudgetEntry, BudgetKind, Setlist, IncomeEntry, ExpenseEntry, DebtEntry } from '$lib/types';
+  import type { BudgetEntry, BudgetKind, SetlistMeta, SetlistSummary, IncomeEntry, ExpenseEntry, DebtEntry } from '$lib/types';
 
   type NewEntry<T> = Omit<T, 'id' | 'createdAt' | 'createdBy'>;
 
@@ -45,7 +46,7 @@
   }
 
   /** Suggest the event whose date is within −24h/+72h of now (the report window). */
-  function suggestEvent(list: Setlist[]): string {
+  function suggestEvent(list: SetlistMeta[]): string {
     const now = Date.now();
     for (const s of list) {
       if (!s.date) continue;
@@ -62,7 +63,7 @@
     method: src && (src.kind === 'income' || src.kind === 'expense') ? src.method : 'cash',
     dateLocal: toLocalInput(src?.date ?? new Date().toISOString()),
     comment: src?.comment ?? '',
-    setlistId: src?.setlistId ?? suggestEvent(queryClient.getQueryData<Setlist[]>(setlistsQuery().queryKey) ?? []),
+    setlistId: src?.setlistId ?? suggestEvent(queryClient.getQueryData<SetlistSummary[]>(setlistsQuery().queryKey) ?? []),
     person: src?.kind === 'income' ? (src.person ?? '') : '',
     spentBy: src?.kind === 'expense' ? (src.spentBy ?? '') : '',
     creditor: src?.kind === 'debt' ? (src.creditor ?? '') : '',
@@ -162,7 +163,7 @@
   onMount(() => {
     if (!browser) return;
     if (below('mid').matches) {
-      history.pushState({ kittenModal: true }, '');
+      pushState('', { kittenModal: true });
       window.addEventListener('popstate', handlePopstate);
     }
   });

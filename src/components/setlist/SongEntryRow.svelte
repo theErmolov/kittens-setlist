@@ -196,8 +196,8 @@
     <!-- Mid and up: the personal-note and lyrics buttons sit at the right of the title cell, vertically centred (as in the catalog). In the small view they stack in the actions column. -->
     {#if nBtn}
       <div class="absolute top-1/2 right-0 flex -translate-y-1/2 items-center gap-2 max-mid:hidden">
-        {#if personalNote && onpersonal}<IconButton class="no-tint" variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={(e) => { e.stopPropagation(); onpersonal(e.currentTarget as HTMLElement); }} />{/if}
         {#if song.lyrics && onlyrics}<IconButton class="no-tint" variant="secondary" icon="📝" label={$t.common.lyrics} onclick={(e) => { e.stopPropagation(); onlyrics(); }} />{/if}
+        {#if personalNote && onpersonal}<IconButton class="no-tint" variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={(e) => { e.stopPropagation(); onpersonal(e.currentTarget as HTMLElement); }} />{/if}
       </div>
     {/if}
     <!-- Wide view: the type badge is vertically centred beside the artist / title lines; the comment starts right below the badge. -->
@@ -249,10 +249,10 @@
   <div class="flex h-full flex-col border-t border-border max-mid:border-primary/30 min-mid:flex-row min-mid:items-center min-mid:justify-end min-mid:gap-2">
     <RowActions inline="bare" class={cn(cellBtn, 'border-b last:border-b-0 min-mid:order-last min-mid:border-b-0', compactEdit && 'max-big:hidden')} actions={rowActions} />
     {#if compactEdit && compactEditLabel}
-      <IconButton icon="✏️" label={compactEditLabel} class="big:hidden" onclick={e => { e.stopPropagation(); compactEdit(); }} />
+      <IconButton icon="✏️" label={compactEditLabel} class={cn(cellBtn, 'border-b last:border-b-0 big:hidden')} onclick={e => { e.stopPropagation(); compactEdit(); }} />
     {/if}
-    {#if personalNote && onpersonal}{@render rowButton($t.common.personalComment, '🤫', onpersonal)}{/if}
     {#if song.lyrics && onlyrics && !titleFirst}{@render rowButton($t.common.lyrics, '📝', () => onlyrics())}{/if}
+    {#if personalNote && onpersonal}{@render rowButton($t.common.personalComment, '🤫', onpersonal)}{/if}
   </div>
 {/snippet}
 

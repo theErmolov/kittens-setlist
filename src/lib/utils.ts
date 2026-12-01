@@ -23,7 +23,7 @@ export type WithoutChildren<T> = T extends { children?: any } ? Omit<T, 'childre
 export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };
 
-import type { Instrument, LearningStage, MusicianRole, BudgetEntry, Setlist } from '$lib/types';
+import type { Instrument, LearningStage, MusicianRole, BudgetEntry, SetlistMeta } from '$lib/types';
 
 export const STAGE_PCT: Record<LearningStage, number> = {
   queue: 0, structure: 25, mastering: 75, ready: 100
@@ -191,7 +191,7 @@ export function budgetTotals(entries: BudgetEntry[]): BudgetTotals {
 }
 
 /** Build the copy-paste «По баблу» report from the current cumulative state. */
-export function buildBudgetReport(entries: BudgetEntry[], setlists: Setlist[], now = Date.now(), lang: 'ru' | 'en' = 'ru'): string {
+export function buildBudgetReport(entries: BudgetEntry[], setlists: SetlistMeta[], now = Date.now(), lang: 'ru' | 'en' = 'ru'): string {
   const t = budgetTotals(entries);
   const setlistName = (id?: string) => setlists.find(s => s.id === id)?.name;
 
@@ -201,7 +201,7 @@ export function buildBudgetReport(entries: BudgetEntry[], setlists: Setlist[], n
       const startsAt = new Date(`${setlist.date}T${setlist.startTime ?? '00:00'}`).getTime();
       return Number.isNaN(startsAt) || startsAt > now ? null : { setlist, startsAt };
     })
-    .filter((item): item is { setlist: Setlist; startsAt: number } => item !== null)
+    .filter((item): item is { setlist: SetlistMeta; startsAt: number } => item !== null)
     .sort((a, b) => b.startsAt - a.startsAt)[0]?.setlist;
 
   const recentDonations = entries

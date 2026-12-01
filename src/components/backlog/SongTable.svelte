@@ -1,12 +1,13 @@
 <script lang="ts">
   import { browser } from '$app/environment';
+  import { routedDialog } from '$lib/routedDialog.svelte';
     import { countByMusician } from '$lib/musicianStats';
   import { below } from '$lib/breakpoints';
   import BacklogMidBars from './BacklogMidBars.svelte';
   import SongCardRow from './SongCardRow.svelte';
   import BacklogFilterPanel from './BacklogFilterPanel.svelte';
   import LoadingCat from '$components/shared/LoadingCat.svelte';
-  import type { Song, Setlist, Category, Instrument, LearningStage } from '$lib/types';
+  import type { Song, SetlistSummary, Category, Instrument, LearningStage } from '$lib/types';
   import SongEditModal from './SongEditModal.svelte';
   import LyricsOverlay from '$components/stage/LyricsOverlay.svelte';
   import { createQuery } from '@tanstack/svelte-query';
@@ -51,7 +52,7 @@
   let songs = $derived(songsQ.data ?? []);
   let setlists = $derived(setlistsQ.data ?? []);
   let musicians = $derived(musiciansQ.data ?? []);
-  let loading = $derived(!browser || songsQ.isPending || setlistsQ.isPending || musiciansQ.isPending);
+  let loading = $derived(!browser || songsQ.isPending || musiciansQ.isPending); // the (big) setlists list is only needed to add a song, so it never blocks the first paint
 
   const search = useStore(backlogStore, s => s.search);
   const categoryFilter = useStore(backlogStore, s => s.categoryFilter);
@@ -75,6 +76,8 @@
     if (!id) return;
     refreshBacklogSong(id).catch(() => {}).finally(() => { if (backlogStore.getState().editingSongId === id) actions.setEditFresh(id); });
   });
+  // The edit dialog lives in the URL (`?song=<id>`).
+  routedDialog('song', { get: () => $editingSongId, set: id => backlogStore.getState().setEditingSong(id) });
   const addToSetlistSong = $derived(songById($addToSetlistSongId));
   const lyricsViewSong = $derived(songById($lyricsViewSongId));
   const addRequest = useStore(backlogStore, s => s.addRequest);
@@ -208,23 +211,23 @@
   const onClass = 'on:bg-secondary on:text-secondary-foreground on:hover:bg-secondary/90';
 
   // Add a song to a setlist, skipping if it's already there. Always shows green feedback.
-  function addSongToSetlist(sl: Setlist, song: Song) {
+  function addSongToSetlist(sl: SetlistSummary, song: Song) {
     actions.flashSong(song.id);
-    if (sl.entries.some(e => e.songId === song.id)) return;
+    if (sl.songIds.includes(song.id)) return;
     addSongsM.mutate({ setlistId: sl.id, songs: [song] });
   }
 
   // Entry point from a row/button: auto-add when exactly one open setlist, else show picker.
   $effect(() => {
     const song = songById($addRequest);
-    if (!$addRequest) return;
+    if (!$addRequest || setlistsQ.isPending) return; // wait for the setlists: one open setlist is added to directly
     actions.requestAdd(null);
     if (!song) return;
     if (openSetlists.length === 1) addSongToSetlist(openSetlists[0], song);
     else actions.setAddToSetlistSong(song.id);
   });
 
-  function handlePickSetlist(sl: Setlist) {
+  function handlePickSetlist(sl: SetlistSummary) {
     const song = addToSetlistSong;
     if (!song) return;
     actions.setAddToSetlistSong(null);
@@ -340,6 +343,7 @@
     song={editingSong}
     personalOnly={!$canWrite}
     {musicians}
+    routed
     onclose={() => actions.setEditingSong(null)}
     onsave={handleSave}
     ondelete={$canWrite ? async () => {
@@ -367,7 +371,7 @@
           </Empty.Root>
         {:else}
           {#each openSetlists as sl}
-            {@const inSetlist = sl.entries.some(e => e.songId === pickSong.id)}
+            {@const inSetlist = sl.songIds.includes(pickSong.id)}
             <Button
               variant="outline"
               class="w-full justify-between px-3.5 text-body-lg {inSetlist ? 'border-primary bg-primary/10 hover:bg-primary/20' : ''}"

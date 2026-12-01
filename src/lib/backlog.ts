@@ -1,8 +1,8 @@
-import type { Category, Instrument, Setlist, Song } from './types';
+import type { Category, Instrument, SetlistMeta, Song } from './types';
 import { playsInSong } from './musicianStats.ts';
 
 /** Setlists stay available for additions until 24 hours after their local start. */
-export function isSetlistOpen(sl: Setlist, now = Date.now()): boolean {
+export function isSetlistOpen(sl: SetlistMeta, now = Date.now()): boolean {
   if (!sl.date) return true;
   const start = new Date(`${sl.date}T${sl.startTime || '00:00'}`);
   if (isNaN(start.getTime())) return true;

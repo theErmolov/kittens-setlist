@@ -91,7 +91,11 @@ test('public stage, pending users and admins cannot see other authors’ notes',
   const played = await request('POST', '/setlists/show/played', { songId: 's1' });
   assert.equal(played.body.entries[0].personalComment, 'A private');
   assert.ok(!JSON.stringify(played.body).includes('B private'));
-  assert.equal((await request('GET', '/setlists', undefined, 'b')).body[0].entries[0].personalComment, 'B private');
+  assert.equal((await request('GET', '/setlists/show', undefined, 'b')).body.entries[0].personalComment, 'B private');
+  // The list holds summaries only: no entries, hence no notes.
+  const list = (await request('GET', '/setlists', undefined, 'b')).body;
+  assert.equal(list[0].entries, undefined);
+  assert.deepEqual(list[0].songIds, ['s1']);
 });
 
 test('reorder and shared song saves cannot persist private projections or wipe notes', async () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Copies the REAL data from the backend into `src/lib/dev/mock-data.json`, which the dev mock API (`VITE_DEV_MOCK=1`) then serves.
+ * Copies the REAL data from the backend into `api/dev/mock-data.json`, which seeds the local API (`VITE_DEV_MOCK=1`) the first time it starts (`npm run mock:reset` re-seeds).
  * The file contains personal data (users, finances) and is git-ignored — never commit it.
  *
  *   MOCK_SNAPSHOT_TOKEN=<admin auth_token from localStorage on kittens.band> npm run mock:snapshot
@@ -31,9 +31,11 @@ async function get(path, optional = false) {
 }
 
 console.log('Fetching from', base);
-const [me, users, musicians, songs, setlists, rehearsalList, budget, notificationPreferences] = await Promise.all([
+const [me, users, musicians, songs, setlistList, rehearsalList, budget, notificationPreferences] = await Promise.all([
   get('/auth/me'), get('/auth/users', true), get('/musicians'), get('/songs'), get('/setlists'), get('/rehearsals', true), get('/budget', true), get('/notification-preferences', true),
 ]);
+// The setlist list holds summaries only: fetch each setlist in full.
+const setlists = await Promise.all(setlistList.map(sl => get(`/setlists/${sl.id}`)));
 // List endpoints may omit details: fetch each rehearsal in full.
 const rehearsals = rehearsalList ? await Promise.all(rehearsalList.map(r => get(`/rehearsals/${r.id}`, true).then(full => full ?? r))) : [];
 const audit = [];
@@ -50,5 +52,5 @@ const snapshot = { takenAt: new Date().toISOString(), me, users, musicians, song
 // Categories the backend returned nothing for (empty or not allowed) get plausible generated data, built from what WAS fetched.
 snapshot.generated = fillMissing(snapshot);
 if (snapshot.generated.length) console.log('Generated (nothing fetched):', snapshot.generated.join(', '));
-writeFileSync('src/lib/dev/mock-data.json', JSON.stringify(snapshot, null, 1));
-console.log(`Saved src/lib/dev/mock-data.json: ${snapshot.users.length} users, ${snapshot.musicians.length} musicians, ${snapshot.songs.length} songs, ${snapshot.setlists.length} setlists, ${snapshot.rehearsals.length} rehearsals, ${snapshot.budget.length} budget entries, ${snapshot.audit.length} audit entries.`);
+writeFileSync('api/dev/mock-data.json', JSON.stringify(snapshot, null, 1));
+console.log(`Saved api/dev/mock-data.json: ${snapshot.users.length} users, ${snapshot.musicians.length} musicians, ${snapshot.songs.length} songs, ${snapshot.setlists.length} setlists, ${snapshot.rehearsals.length} rehearsals, ${snapshot.budget.length} budget entries, ${snapshot.audit.length} audit entries.`);

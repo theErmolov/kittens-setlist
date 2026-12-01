@@ -5,7 +5,8 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		/** Set while a full-screen dialog sits on its own history entry, so the phone's back button closes it. */
+		interface PageState { kittenModal?: boolean; song?: string }
 		// interface Platform {}
 	}
 }

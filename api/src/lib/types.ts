@@ -64,6 +64,9 @@ export interface Setlist {
   subsets?: SetlistSubset[];
 }
 
+/** `GET /setlists` item: a setlist without its entries. */
+export type SetlistSummary = Omit<Setlist, 'entries' | 'subsets'> & { songIds: string[]; songCount: number; totalMinutes: number };
+
 export type UserStatus = 'pending' | 'approved' | 'rejected';
 export type UserRole = 'writer' | 'reader';
 

@@ -13,7 +13,8 @@
 		"test": "node --experimental-strip-types --test test/*.test.mjs",
 		"test:api": "npm --prefix api test",
 		"test:all": "npm test && npm run test:api",
-		"mock:snapshot": "node scripts/snapshot-mock-data.mjs"
+		"mock:snapshot": "node scripts/snapshot-mock-data.mjs",
+		"mock:reset": "node -e \"import('./api/dev/local-server.mjs').then(m => { m.resetLocalData(); console.log('Local API data removed: it is seeded again on the next npm run dev'); })\""
 	},
 	"devDependencies": {
 		"@internationalized/date": "^3.12.4",
