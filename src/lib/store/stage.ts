@@ -19,8 +19,6 @@ interface StageState {
   selectedMusician: string;
   filterOpen: boolean;
   unplayedToBottom: boolean;
-  notReadyFirst: boolean;
-  toggleNotReadyFirst: () => void;
   /** songId of the setlist entry whose lyrics are open (the entry comes from the setlist query). */
   lyricsSongId: string | null;
   now: Date;
@@ -43,8 +41,6 @@ export const stageStore = createStore<StageState>((set, get) => ({
   selectedMusician: browser ? (localStorage.getItem(MUSICIAN_KEY) ?? '') : '',
   filterOpen: false,
   unplayedToBottom: false,
-  notReadyFirst: false,
-  toggleNotReadyFirst: () => set({ notReadyFirst: !get().notReadyFirst }),
   lyricsSongId: null,
   now: new Date(),
   setCategoryFilter: categoryFilter => set({ categoryFilter }),
@@ -56,7 +52,7 @@ export const stageStore = createStore<StageState>((set, get) => ({
   // selectedMusician is persisted and intentionally survives a reset
   reset: () => set({
     categoryFilter: new Set<Category>(), sortKey: 'default', onlyWithComment: false,
-    filterOpen: false, unplayedToBottom: false, notReadyFirst: false, lyricsSongId: null, now: new Date(),
+    filterOpen: false, unplayedToBottom: false, lyricsSongId: null, now: new Date(),
   }),
 }));
 
