@@ -205,10 +205,10 @@
   </NavigationMenu.Root>
 
   <div class="flex shrink-0 items-center gap-2">
-    <IconButton icon={$lang.toUpperCase()} label={$lang === 'ru' ? 'English' : 'Русский'} class="hidden text-body font-semibold big:inline-flex" onclick={toggleLang} />
+    <IconButton icon={$lang.toUpperCase()} label={$lang === 'ru' ? 'English' : 'Русский'} class="hidden text-body font-semibold mid:inline-flex" onclick={toggleLang} />
     {#key dark}<IconButton icon={dark ? '☀️' : '🌙'} label={$t.common.themeToggle} onclick={toggleTheme} />{/key}
-    {#if $navLoggedIn}<IconButton icon="🚪" label={$t.common.logout} class="hidden hover:border-destructive hover:text-destructive big:inline-flex" onclick={handleLogout} />{/if}
-    <div class="big:hidden">
+    {#if $navLoggedIn}<IconButton icon="🚪" label={$t.common.logout} class="hidden hover:border-destructive hover:text-destructive mid:inline-flex" onclick={handleLogout} />{/if}
+    <div class="mid:hidden">
       <RowActions drawer variant="outline" icon="⚙️" label={$t.common.settings} actions={[
         { icon: '🌐', label: $lang === 'ru' ? 'English' : 'Русский', onselect: toggleLang },
         ...($navLoggedIn ? [{ icon: '🚪', label: $t.common.logout, destructive: true, separatorBefore: true, onselect: handleLogout }] : []),

@@ -70,7 +70,7 @@
   class={cn(
     'stage-song group/song grid w-full grid-cols-[44px_1fr_auto] grid-rows-[auto_auto_auto] items-stretch gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b border-border bg-stage-item-bg p-0 text-left transition-[background,opacity]',
     'min-mid:min-h-12 min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr] min-mid:grid-rows-[1fr]',
-    compactComment && 'min-mid:max-big:grid-cols-[64px_minmax(0,1fr)_auto] min-mid:max-big:grid-rows-[auto_auto]',
+    compactComment && 'py-0.5 min-mid:max-big:grid-cols-[64px_minmax(0,1.8fr)_auto_minmax(0,1fr)]',
     hasLead && 'max-mid:grid-cols-[64px_1fr_auto]',
     hasLead && !endActions && 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr]',
     endActions && (hasLead ? 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr_auto]' : 'min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr_auto]'),
@@ -88,7 +88,7 @@
   {...rowProps}
 >
   <!-- position + category (+ readiness, drag handle, lyrics button on mobile) -->
-  <Item.Media class={cn("col-start-1 row-span-3 flex-row items-stretch justify-start gap-0 self-stretch group-has-data-[slot=item-description]/item:self-stretch min-mid:row-span-1", compactComment && "min-mid:max-big:row-span-2")}>
+  <Item.Media class="col-start-1 row-span-3 flex-row items-stretch justify-start gap-0 self-stretch group-has-data-[slot=item-description]/item:self-stretch min-mid:row-span-1">
     <!-- the drag handle (rehearsal) is the leftmost element -->
     {#if hasLead}<div class="flex w-6 shrink-0 items-center justify-center self-stretch">{@render lead?.()}</div>{/if}
     <div class="flex min-w-0 flex-1 flex-col items-stretch justify-start">
@@ -122,7 +122,7 @@
   </Item.Actions>
 
   <!-- comment (mobile: under the title) + lyrics and extra buttons (desktop) -->
-  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden', compactComment && 'min-mid:max-big:row-span-2')}>
+  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden')}>
     <div class={cn(compactComment && 'min-mid:max-big:hidden', "min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg min-mid:font-medium")}>{@render comment?.()}</div>
     <div class="flex items-stretch max-mid:hidden">
       {#if actions}<div class="flex items-stretch">{@render actions()}</div>{/if}
@@ -133,8 +133,8 @@
   </div>
 
   <!-- musicians (+ desktop start time) -->
-  <div class={cn("col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:col-start-2 min-mid:max-big:row-start-2")}>
-    <div class={cn("grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0", compactComment && "min-mid:max-big:grid-cols-6")}>
+  <div class="col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5">
+    <div class="grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0">
       {#each cells as cell (cell.name)}
         {@const cls = cn(
           'w-full min-w-0 justify-start gap-1 border-0 bg-transparent px-1.5 py-px pl-0.75 text-small font-normal',
