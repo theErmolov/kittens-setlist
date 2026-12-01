@@ -27,7 +27,6 @@
     import { useEditorData } from './editorData.svelte';
   import { useStore as useZustand } from '$lib/store/bridge';
   import { dragModeStore } from '$lib/store/drag';
-  import { notePopoverStore } from '$lib/store/notePopover';
   const dragEnabled = useZustand(dragModeStore, s => s.enabled);
 
   const data = useEditorData();

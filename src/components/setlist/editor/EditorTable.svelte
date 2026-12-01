@@ -32,7 +32,6 @@
   import { useEditorData } from './editorData.svelte';
   import { useStore as useZustand } from '$lib/store/bridge';
   import { dragModeStore } from '$lib/store/drag';
-  import PersonalNotePopover from '$components/shared/PersonalNotePopover.svelte';
   const dragEnabled = useZustand(dragModeStore, s => s.enabled);
 
   const data = useEditorData();
@@ -80,8 +79,16 @@
     if ($canWrite && $activeSubsetId !== null) {
       actions.toggleSubsetMembership(entry, $canWrite);
     } else if ($currentUser?.status === 'approved' && below('big').matches) {
-      actions.patch({ editingEntryId: entry.songId });
+      if (!$canWrite && entry.personalComment && below('mid').matches) {
+        openPersonalNote(entry);
+      } else {
+        actions.patch({ editingEntryId: entry.songId });
+      }
     }
+  }
+
+  function openPersonalNote(entry: SetlistEntry) {
+    actions.patch({ noteViewEntryId: entry.songId ?? null });
   }
 
   type RenderItem =
@@ -576,7 +583,7 @@
                     pct={entryProgressPct(entry)}
                     stageOf={(name) => entryStage(entry, name)}
                     personalNote={entry.personalComment}
-                    onpersonal={() => actions.patch({ noteViewEntryId: entry.songId ?? null })}
+                    onpersonal={() => openPersonalNote(entry)}
                     permanentNames={data.allMusicians}
                     bubbleMusicians={data.columnMusicians}
                     compactEdit={$currentUser?.status === 'approved' && $activeSubsetId === null ? () => actions.patch({ editingEntryId: entry.songId ?? null }) : undefined}
@@ -701,5 +708,3 @@
         </Table.Body>
       </Table.Root>
     </div>
-
-<PersonalNotePopover />
