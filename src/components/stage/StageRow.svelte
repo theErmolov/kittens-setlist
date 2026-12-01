@@ -116,12 +116,12 @@
     <div class="flex min-w-0 flex-1 flex-col items-stretch justify-start">
       <div class="flex flex-col items-center gap-0.5 px-0.5 py-1 min-mid:flex-1 min-mid:justify-center min-mid:px-1 min-mid:py-0.5">
         <span class="text-body leading-none font-bold text-muted-foreground min-mid:text-lead">{position}</span>
-        <CategoryBadge category={song.category} iconOnly />
+        <CategoryBadge category={song.category} iconOnly compactOnMobile={compactComment} />
         <!-- song readiness (rehearsal) sits right below the type -->
         {#if pct !== undefined}<PctBadge value={pct} class="h-4 text-micro" title={pctTitle} />{/if}
       </div>
       {#if song.lyrics && onlyrics}
-        <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint h-auto min-h-10 w-full flex-1 rounded-none text-2xl min-mid:hidden" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
+        <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class={cn("no-tint h-auto w-full flex-1 rounded-none text-2xl min-mid:hidden", compactComment ? "min-h-13" : "min-h-10")} onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {/if}
       {#if actions || endActions}<div class="flex flex-col items-stretch min-mid:hidden">{@render actions?.()}{@render endActions?.()}</div>{/if}
     </div>

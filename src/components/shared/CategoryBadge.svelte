@@ -10,7 +10,9 @@
     low: 'border-category-low-border bg-category-low-bg text-category-low-ink',
   };
 
-  let { category, iconOnly = false }: { category: Category; iconOnly?: boolean } = $props();
+  let { category, iconOnly = false, compactOnMobile = false }: { category: Category; iconOnly?: boolean; compactOnMobile?: boolean } = $props();
 </script>
 
-<Badge variant="outline" class="{colors[category]} font-semibold tracking-[0.02em] {iconOnly ? 'size-8 p-0 text-title leading-none' : 'text-small'}">{iconOnly ? icons[category] : $t.filter[category]}</Badge>
+<Badge variant="outline" class="{colors[category]} font-semibold tracking-[0.02em] {iconOnly
+  ? compactOnMobile ? 'size-5 p-0 text-small leading-none min-mid:size-8 min-mid:text-title' : 'size-8 p-0 text-title leading-none'
+  : 'text-small'}">{iconOnly ? icons[category] : $t.filter[category]}</Badge>
