@@ -1,5 +1,4 @@
 <script lang="ts">
-  import VibeBadge from '$components/shared/VibeBadge.svelte';
   import { Button } from '$components/ui/button';
   import { Input } from '$components/ui/input';
   import RowActions from '$components/shared/RowActions.svelte';
@@ -78,10 +77,12 @@
   }
 
   function handleRowClick(e: MouseEvent, entry: SetlistEntry) {
-    if (!$canWrite || $activeSubsetId === null || !entry.songId) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('input, textarea, button, a')) return;
-    actions.toggleSubsetMembership(entry, $canWrite);
+    if (!entry.songId || (e.target as Element).closest('input, textarea, button, a, .drag-handle')) return;
+    if ($canWrite && $activeSubsetId !== null) {
+      actions.toggleSubsetMembership(entry, $canWrite);
+    } else if ($currentUser?.status === 'approved' && below('big').matches) {
+      actions.patch({ editingEntryId: entry.songId });
+    }
   }
 
   type RenderItem =
@@ -446,9 +447,7 @@
 </script>
 
 {#snippet numHeader()}
-  <span class="flex items-center justify-start gap-1">#
-    <VibeBadge vibe={data.meta.vibe} class="h-4 px-1 py-0 text-micro" />
-  </span>
+  #
 {/snippet}
 
 {#snippet songHeader()}
@@ -580,6 +579,9 @@
                     personalNote={entry.personalComment}
                     onpersonal={(anchor) => notePopoverStore.getState().toggle(key, entry.personalComment ?? '', anchor)}
                     permanentNames={data.allMusicians}
+                    bubbleMusicians={data.columnMusicians}
+                    compactEdit={$currentUser?.status === 'approved' && $activeSubsetId === null ? () => actions.patch({ editingEntryId: entry.songId ?? null }) : undefined}
+                    compactEditLabel={$canWrite ? $t.editor.editEntry : $t.common.personalComment}
                     time={data.meta.startTime ? (entryTimes.get(key) ?? '') : undefined}
                     rowClass={{
                       dragging: isDragging,

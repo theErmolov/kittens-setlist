@@ -6,7 +6,7 @@
   import type { Category } from '$lib/types';
   import { t } from '$lib/i18n';
   import { canWrite } from '$lib/auth';
-  import { cn } from '$lib/utils';
+  import { toolbarFilterPressed } from '$components/setlist/classes';
   import { useStore } from '$lib/store/bridge';
   import { backlogStore } from '$lib/store/backlog';
   import PageControls from '$components/shared/PageControls.svelte';
@@ -47,7 +47,7 @@
     <NavigationMenu.Item class="min-w-0"><span class="truncate text-small text-muted-foreground" aria-live="polite">{result}</span></NavigationMenu.Item>
   {/snippet}
   {#snippet end()}
-    <NavigationMenu.Item><IconButton text={$t.backlog.filterBtn} icon="🎛️" label={$t.backlog.filterBtn} class={cn('', $barOpen ? 'on:bg-transparent on:text-foreground' : 'border-secondary bg-secondary text-secondary-foreground hover:bg-secondary/90 hover:text-secondary-foreground')} pressed={$barOpen} expanded={$barOpen} onpressedchange={() => actions.toggleBarOpen()} /></NavigationMenu.Item>
+    <NavigationMenu.Item><IconButton text={$t.backlog.filterBtn} icon="🎛️" label={$t.backlog.filterBtn} class={toolbarFilterPressed} pressed={$barOpen} expanded={$barOpen} onpressedchange={() => actions.toggleBarOpen()} /></NavigationMenu.Item>
     {#if $canWrite}<NavigationMenu.Item><IconButton text={$t.backlog.addSong.replace(/^\+\s*/, '')} variant="default" icon="➕" label={$t.backlog.addSong}  onclick={() => actions.setShowAddModal(true)} /></NavigationMenu.Item>{/if}
   {/snippet}
 </PageControls>

@@ -25,13 +25,14 @@
     /** Not coming (rehearsal): greyed out and inert. */
     off?: boolean;
     guest?: boolean;
+    plain?: boolean;
     label?: string;
     onclick?: (anchor: HTMLElement) => void;
   }
 
   let {
     song, position, startTime, played = false, interactive = false, onclick: ontoggle, onlyrics,
-    cells, pct, pctTitle, hasComment = false, comment, lead, rowClass, rowProps, actions, endActions, titleLabel, leadActive = true,
+    cells, pct, pctTitle, hasComment = false, comment, lead, rowClass, rowProps, actions, endActions, titleLabel, leadActive = true, compactComment = false,
   }: {
     song: Song;
     position: number;
@@ -47,6 +48,7 @@
     pctTitle?: string;
     /** Whether `comment` has content (so the mobile row does not reserve space). */
     hasComment?: boolean;
+    compactComment?: boolean;
     /** Comment content: one element, placed under the title on small screens and in its own column from mid up. */
     comment?: Snippet;
     /** The leftmost element of the row (drag handle). */
@@ -68,6 +70,7 @@
   class={cn(
     'stage-song group/song grid w-full grid-cols-[44px_1fr_auto] grid-rows-[auto_auto_auto] items-stretch gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b border-border bg-stage-item-bg p-0 text-left transition-[background,opacity]',
     'min-mid:min-h-12 min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr] min-mid:grid-rows-[1fr]',
+    compactComment && 'min-mid:max-big:grid-cols-[64px_minmax(0,1fr)_auto] min-mid:max-big:grid-rows-[auto_auto]',
     hasLead && 'max-mid:grid-cols-[64px_1fr_auto]',
     hasLead && !endActions && 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr]',
     endActions && (hasLead ? 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr_auto]' : 'min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr_auto]'),
@@ -85,7 +88,7 @@
   {...rowProps}
 >
   <!-- position + category (+ readiness, drag handle, lyrics button on mobile) -->
-  <Item.Media class="col-start-1 row-span-3 flex-row items-stretch justify-start gap-0 self-stretch group-has-data-[slot=item-description]/item:self-stretch min-mid:row-span-1">
+  <Item.Media class={cn("col-start-1 row-span-3 flex-row items-stretch justify-start gap-0 self-stretch group-has-data-[slot=item-description]/item:self-stretch min-mid:row-span-1", compactComment && "min-mid:max-big:row-span-2")}>
     <!-- the drag handle (rehearsal) is the leftmost element -->
     {#if hasLead}<div class="flex w-6 shrink-0 items-center justify-center self-stretch">{@render lead?.()}</div>{/if}
     <div class="flex min-w-0 flex-1 flex-col items-stretch justify-start">
@@ -108,6 +111,9 @@
     <div class="contents min-mid:flex min-mid:items-center min-mid:gap-2">
       <Item.Description class={cn("line-clamp-none text-body before:mr-0.5 before:content-['·'] min-mid:text-body", played && 'line-through decoration-2')}>{song.artist}</Item.Description>
     </div>
+    {#if compactComment && hasComment}
+      <div class="hidden w-full break-words text-body font-medium min-mid:max-big:block">{@render comment?.()}</div>
+    {/if}
   </Item.Content>
 
   <!-- start time (mobile) -->
@@ -116,8 +122,8 @@
   </Item.Actions>
 
   <!-- comment (mobile: under the title) + lyrics and extra buttons (desktop) -->
-  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden')}>
-    <div class="min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg min-mid:font-medium">{@render comment?.()}</div>
+  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden', compactComment && 'min-mid:max-big:row-span-2')}>
+    <div class={cn(compactComment && 'min-mid:max-big:hidden', "min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg min-mid:font-medium")}>{@render comment?.()}</div>
     <div class="flex items-stretch max-mid:hidden">
       {#if actions}<div class="flex items-stretch">{@render actions()}</div>{/if}
       {#if song.lyrics && onlyrics}
@@ -127,12 +133,13 @@
   </div>
 
   <!-- musicians (+ desktop start time) -->
-  <div class="col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5">
-    <div class="grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0">
+  <div class={cn("col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:col-start-2 min-mid:max-big:row-start-2")}>
+    <div class={cn("grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0", compactComment && "min-mid:max-big:grid-cols-6")}>
       {#each cells as cell (cell.name)}
         {@const cls = cn(
           'w-full min-w-0 justify-start gap-1 border-0 bg-transparent px-1.5 py-px pl-0.75 text-small font-normal',
-          !cell.tone && cell.instruments.length > 0 && (cell.highlight ? 'bg-stage-person-hi font-semibold text-stage-person-hi-ink' : 'bg-stage-person-bg text-stage-person-ink'),
+          !cell.plain && !cell.tone && cell.instruments.length > 0 && (cell.highlight ? 'bg-stage-person-hi font-semibold text-stage-person-hi-ink' : 'bg-stage-person-bg text-stage-person-ink'),
+          cell.plain && cell.highlight && 'font-semibold text-stage-person-hi-ink',
           cell.tone && cn(cell.tone, 'dark:text-stage-cell-ink'),
           cell.guest && 'border border-dashed border-border',
           cell.onclick && 'min-h-7 cursor-pointer hover:brightness-95',
@@ -155,6 +162,8 @@
             onclick={(e: MouseEvent) => { e.stopPropagation(); if (!cell.off) cell.onclick?.(e.currentTarget as HTMLElement); }}
             onkeydown={(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && !cell.off) { e.preventDefault(); e.stopPropagation(); cell.onclick?.(e.currentTarget as HTMLElement); } }}
           >{@render body()}</Badge>
+        {:else if cell.plain}
+          <span class={cn(cls, "inline-flex items-center")}>{@render body()}</span>
         {:else}
           <Badge variant="secondary" class={cls}>{@render body()}</Badge>
         {/if}

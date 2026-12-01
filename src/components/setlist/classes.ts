@@ -10,6 +10,10 @@ export const chip =
 export const pressedOn =
   'on:border-secondary on:bg-secondary on:text-secondary-foreground on:hover:bg-secondary/90';
 
+/** Neutral pressed fill for filters in the top toolbar. */
+export const toolbarFilterPressed =
+  'on:border-primary on:bg-muted on:text-foreground on:hover:bg-muted';
+
 /* ── Song table (setlist editor + rehearsal page): shadcn Table + Tailwind ───────────── */
 
 /** Scroll container around the Table (the shadcn table-container must not become the scroller, or sticky headers break). */

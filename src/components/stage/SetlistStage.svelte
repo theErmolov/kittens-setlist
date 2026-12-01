@@ -11,6 +11,7 @@
   import { Separator } from '$components/ui/separator';
   import * as Drawer from '$components/ui/drawer';
   import * as Item from '$components/ui/item';
+  import { entryStage } from '$lib/store/setlistEditor';
   import { noteStore } from '$lib/store/shell';
   import { chip, pressedOn } from '../setlist/classes';
   import StageSong from './StageSong.svelte';
@@ -19,7 +20,7 @@
   import FilterChips from '$components/shared/FilterChips.svelte';
   import { lang, t } from '$lib/i18n';
   import { PresenceController, setlistRoom } from '$lib/presence';
-  import { clockEmoji, formatDuration, addMinutes, cn, entryMinutes } from '$lib/utils';
+  import { clockEmoji, formatDuration, addMinutes, cn, entryMinutes, songReadiness } from '$lib/utils';
   import { base } from '$app/paths';
   import { countByMusician, guestMusicianNames } from '$lib/musicianStats';
   import { musiciansQuery } from '$lib/query/queries';
@@ -55,6 +56,7 @@
   const selectedMusician = useStore(stageStore, s => s.selectedMusician);
   const filterOpen = useStore(stageStore, s => s.filterOpen);
   const mobile = useStore(noteStore, s => s.mobile);
+  const notReadyFirst = useStore(stageStore, s => s.notReadyFirst);
   const unplayedToBottom = useStore(stageStore, s => s.unplayedToBottom);
   const lyricsSongId = useStore(stageStore, s => s.lyricsSongId);
   const lyricsEntry = $derived($lyricsSongId ? localEntries.find(e => e.songId === $lyricsSongId) ?? null : null);
@@ -135,6 +137,39 @@
     if (!$canMark) return;
     markMut.mark({ kind: 'break', order });
   }
+
+  const displayItems = $derived.by(() => {
+    const items = sortedEntries();
+    if (!$notReadyFirst) return items;
+    const selected = new Set($selectedMusician ? [$selectedMusician] : []);
+    const isReady = (item: Extract<DisplayItem, { kind: 'song' }>) => {
+      const progress = Object.fromEntries(Object.keys(item.song.musicians).map(name => [name, entryStage(item.entry, name)]));
+      return songReadiness(item.song.musicians, progress, selected) === 'ready';
+    };
+    const result: DisplayItem[] = [];
+    let songs: Extract<DisplayItem, { kind: 'song' }>[] = [];
+    const flush = () => {
+      const ready: DisplayItem[] = [];
+      for (const song of songs) {
+        if (isReady(song)) ready.push(song);
+        else result.push(song);
+      }
+      result.push(...ready);
+      songs = [];
+    };
+    for (const item of items) {
+      if (item.kind === 'break') {
+        flush();
+        result.push(item);
+      } else {
+        const previous = songs.at(-1);
+        if (previous && previous.entry.subsetId !== item.entry.subsetId) flush();
+        songs.push(item);
+      }
+    }
+    flush();
+    return result;
+  });
 
   let playedCount = $derived(localEntries.filter(e => e.songId && e.played).length);
   let totalCount = $derived(localEntries.filter(e => e.songId).length);
@@ -222,7 +257,7 @@
 <StageView
   backHref="{base}/setlists/{setlist.id}"
   backLabel={$t.notFound.backToSetlists}
-  items={sortedEntries()}
+  items={displayItems}
   itemKey={(item) => item.entry.songId ?? `break-${item.entry.order}`}
   groupOf={(item) => {
     const id = $sortKey === 'default' && item.kind === 'song' ? item.entry.subsetId : undefined;
@@ -271,6 +306,12 @@
       {/if}
       {#if visibleCount !== totalCount}<span class="text-small opacity-75">{$t.stage.shown(visibleCount)}</span>{/if}
     </Badge>
+  {/snippet}
+
+  {#snippet actions()}
+    <Toggle variant="outline" class={pressedOn} pressed={$notReadyFirst} onPressedChange={stageStore.getState().toggleNotReadyFirst}>
+      {$t.stage.notReadyFirst}
+    </Toggle>
   {/snippet}
 
   {#snippet headerExtra()}

@@ -60,6 +60,8 @@ export const loginStore = createStore<LoginState>(set => ({
 type EditorKind = 'standalone' | 'attach' | 'edit' | null;
 
 interface PeopleState {
+  showArchived: boolean;
+  setShowArchived: (showArchived: boolean) => void;
   saving: string | null;
   error: boolean;
   roleSelections: Record<string, UserRole>;
@@ -98,6 +100,8 @@ interface PeopleState {
 const toggled = (list: Instrument[], item: Instrument) => list.includes(item) ? list.filter(i => i !== item) : [...list, item];
 
 export const peopleStore = createStore<PeopleState>(set => ({
+  showArchived: false,
+  setShowArchived: showArchived => set({ showArchived }),
   saving: null,
   error: false,
   roleSelections: {},

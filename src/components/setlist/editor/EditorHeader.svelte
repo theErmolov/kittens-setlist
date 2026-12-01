@@ -16,8 +16,7 @@
   import DateTimeCrumb from '$components/shared/DateTimeCrumb.svelte';
   import PageControlsDivider from '$components/shared/PageControlsDivider.svelte';
   import PageControls from '$components/shared/PageControls.svelte';
-  /** Only the stage button is primary-coloured: pressed toggles in the bar get a neutral fill with the primary border. */
-  const pressedOn = 'on:border-primary on:bg-muted on:text-foreground on:hover:bg-muted';
+  import { toolbarFilterPressed } from '../classes';
   /** Visible button text without a leading emoji (the button already shows its icon). */
   import { base } from '$app/paths';
   import { lang, t } from '$lib/i18n';
@@ -62,9 +61,7 @@
             <Breadcrumb.Item class="min-w-0 flex-col items-start gap-0.5 py-0.5">
               <!-- Title first (bigger, bolder), the date and time under it. -->
               <span class="block max-w-[28ch] truncate text-lead leading-tight font-extrabold text-foreground mid:max-w-[40ch]" title={data.meta.name}>{data.meta.name}</span>
-              {#if data.meta.date || data.meta.startTime}
-                <DateTimeCrumb date={data.meta.date || undefined} time={data.meta.startTime || undefined} {past} />
-              {/if}
+              {@render schedule()}
             </Breadcrumb.Item>
           </Breadcrumb.List>
         </Breadcrumb.Root>
@@ -76,9 +73,9 @@
       {/if}
     {/snippet}
     {#snippet end()}
-      <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.editor.filter)} icon="🎛️" label={$t.editor.filter} class={pressedOn} pressed={$filterOpen || data.isFiltered} onpressedchange={() => actions.toggleFilterOpen()} /></NavigationMenu.Item>
+      <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.editor.filter)} icon="🎛️" label={$t.editor.filter} class={toolbarFilterPressed} pressed={$filterOpen || data.isFiltered} onpressedchange={() => actions.toggleFilterOpen()} /></NavigationMenu.Item>
       {#if $canWrite}
-        <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.common.dragMode)} icon="⠿" label={$t.common.dragMode} class={pressedOn} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} /></NavigationMenu.Item>
+        <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.common.dragMode)} icon="⠿" label={$t.common.dragMode} class={toolbarFilterPressed} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} /></NavigationMenu.Item>
       {/if}
       {#if $canWrite}<NavigationMenu.Item><EditorActionsMenu /></NavigationMenu.Item>{/if}
       <NavigationMenu.Item class="flex gap-2"><EditorMetaButtons /></NavigationMenu.Item>
@@ -87,17 +84,23 @@
   </PageControls>
 </div>
 
-<!-- Mobile: the table header is hidden, so counts + vibe live in a slim line under the bar. -->
+{#snippet schedule()}
+  <div class="flex flex-wrap items-baseline gap-2">
+    <DateTimeCrumb date={data.meta.date || undefined} time={data.meta.startTime || undefined} {past} />
+    <VibeBadge vibe={data.meta.vibe} class="px-1.5 text-micro" />
+  </div>
+{/snippet}
+
+<!-- Mobile: counts live under the setlist details. -->
 <div class="hidden shrink-0 flex-col gap-0.5 bg-table-selected-bg px-3 pt-2 max-mid:flex">
   <!-- Title (bigger, bolder) with the setlist comment to its right (links shown as «domain.tld»), then the date and time. -->
   <div class="flex min-w-0 items-baseline gap-x-3">
     <span class="shrink-0 truncate text-lead leading-tight font-extrabold text-foreground" title={data.meta.name}>{data.meta.name}</span>
     {#if data.comment}<span class="min-w-0 flex-1 truncate text-body leading-tight text-muted-foreground" title={data.comment}><LinkifiedText text={data.comment} /></span>{/if}
   </div>
-  {#if data.meta.date || data.meta.startTime}<DateTimeCrumb date={data.meta.date || undefined} time={data.meta.startTime || undefined} {past} />{/if}
+  {@render schedule()}
 </div>
 <div class="hidden shrink-0 items-center gap-2 border-b bg-table-selected-bg px-3 py-1.5 text-small text-muted-foreground max-mid:flex">
-  <VibeBadge vibe={data.meta.vibe} class="px-1.5 text-micro" />
   <span>{$t.editor.songs(data.songCount)} ({formatDuration(data.totalMinutes, $lang)})</span>
   {#if data.songCount > 0}<span class="font-semibold text-success-ink">{$t.progress.readyCount(data.readyCount, data.songCount)}</span>{/if}
 </div>
