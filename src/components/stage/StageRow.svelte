@@ -32,7 +32,7 @@
 
   let {
     song, position, startTime, played = false, interactive = false, onclick: ontoggle, onlyrics,
-    cells, pct, pctTitle, hasComment = false, comment, lead, rowClass, rowProps, actions, endActions, titleLabel, leadActive = true, compactComment = false,
+    cells, pct, pctTitle, hasComment = false, comment, lead, rowClass, rowProps, actions, endActions, titleLabel, leadActive = true, compactComment = false, personalComment,
   }: {
     song: Song;
     position: number;
@@ -49,6 +49,8 @@
     /** Whether `comment` has content (so the mobile row does not reserve space). */
     hasComment?: boolean;
     compactComment?: boolean;
+    /** A stage note that can replace its button when it fits beside the heading. */
+    personalComment?: string;
     /** Comment content: one element, placed under the title on small screens and in its own column from mid up. */
     comment?: Snippet;
     /** The leftmost element of the row (drag handle). */
@@ -64,13 +66,34 @@
     endActions?: Snippet;
   } = $props();
   const hasLead = $derived(!!lead && leadActive);
+
+  function fitNote(note: string) {
+    return (slot: HTMLElement) => {
+      const text = slot.querySelector<HTMLElement>('[data-note-text]');
+      if (!text || note.includes('\n')) return;
+      const update = () => slot.toggleAttribute('data-inline', text.offsetWidth <= slot.clientWidth);
+      const observer = new ResizeObserver(update);
+      observer.observe(slot);
+      observer.observe(text);
+      update();
+      return () => { observer.disconnect(); slot.removeAttribute('data-inline'); };
+    };
+  }
 </script>
+
+{#snippet songHeading()}
+  <Item.Title class={cn('line-clamp-none w-auto text-base leading-snug font-bold min-mid:text-[1.8rem] min-mid:leading-compact', played && 'line-through decoration-2')}>{song.title}</Item.Title>
+  <div class="contents min-mid:flex min-mid:items-center min-mid:gap-2">
+    <Item.Description class={cn("line-clamp-none text-body before:mr-0.5 before:content-['·'] min-mid:text-body", played && 'line-through decoration-2')}>{song.artist}</Item.Description>
+  </div>
+{/snippet}
+
 
 <Item.Root
   class={cn(
     'stage-song group/song grid w-full grid-cols-[44px_1fr_auto] grid-rows-[auto_auto_auto] items-stretch gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b border-border bg-stage-item-bg p-0 text-left transition-[background,opacity]',
     'min-mid:min-h-12 min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr] min-mid:grid-rows-[1fr]',
-    compactComment && 'py-0.5 min-mid:max-big:grid-cols-[64px_minmax(0,1.8fr)_auto_minmax(0,1fr)]',
+    compactComment && 'py-0.5 min-mid:max-big:grid-cols-[64px_minmax(0,1.8fr)_minmax(0,1fr)]',
     hasLead && 'max-mid:grid-cols-[64px_1fr_auto]',
     hasLead && !endActions && 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr]',
     endActions && (hasLead ? 'min-mid:grid-cols-[84px_1.66fr_1.49fr_1.75fr_auto]' : 'min-mid:grid-cols-[64px_1.66fr_1.49fr_1.75fr_auto]'),
@@ -98,42 +121,57 @@
         <!-- song readiness (rehearsal) sits right below the type -->
         {#if pct !== undefined}<PctBadge value={pct} class="h-4 text-micro" title={pctTitle} />{/if}
       </div>
-      {#if song.lyrics && onlyrics}
+      {#if !compactComment && song.lyrics && onlyrics}
         <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint h-auto min-h-10 w-full flex-1 rounded-none text-2xl min-mid:hidden" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {/if}
-      {#if actions || endActions}<div class="flex flex-col items-stretch min-mid:hidden">{@render actions?.()}{@render endActions?.()}</div>{/if}
+      {#if !compactComment && (actions || endActions)}<div class="flex flex-col items-stretch min-mid:hidden">{@render actions?.()}{@render endActions?.()}</div>{/if}
     </div>
   </Item.Media>
 
-  <!-- title + artist -->
-  <Item.Content class="col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5">
-    <Item.Title class={cn('line-clamp-none w-auto text-base leading-snug font-bold min-mid:text-[1.8rem] min-mid:leading-compact', played && 'line-through decoration-2')}>{song.title}</Item.Title>
-    <div class="contents min-mid:flex min-mid:items-center min-mid:gap-2">
-      <Item.Description class={cn("line-clamp-none text-body before:mr-0.5 before:content-['·'] min-mid:text-body", played && 'line-through decoration-2')}>{song.artist}</Item.Description>
-    </div>
-    {#if compactComment && hasComment}
-      <div class="hidden w-full break-words text-body font-medium min-mid:max-big:block">{@render comment?.()}</div>
-    {/if}
-  </Item.Content>
+  {#if compactComment}
+    <Item.Content class="col-start-2 row-start-1 min-w-0 flex-row items-center gap-2 py-1 pl-1.5 min-mid:pl-3">
+      <div class={cn("min-w-0", !personalComment && "flex-1")}>
+        {@render songHeading()}
+        {#if hasComment}
+          <div class="hidden break-words text-body font-medium min-mid:max-big:block">{@render comment?.()}</div>
+        {/if}
+      </div>
+      {#if personalComment && actions}
+        <div class="group/note relative flex min-h-10 min-w-10 flex-1 items-center justify-end" {@attach fitNote(personalComment)}>
+          <span data-note-text class="invisible absolute right-0 w-max whitespace-nowrap text-small text-muted-foreground group-data-inline/note:visible"><span aria-hidden="true">🤫 </span>{personalComment}</span>
+          <div class="group-data-inline/note:hidden">{@render actions()}</div>
+        </div>
+      {/if}
+      {#if song.lyrics && onlyrics}
+        <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint shrink-0" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
+      {:else if personalComment}
+        <span class="size-10 shrink-0" aria-hidden="true"></span>
+      {/if}
+    </Item.Content>
+  {:else}
+    <Item.Content class="col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5">
+      {@render songHeading()}
+    </Item.Content>
+  {/if}
 
   <!-- start time (mobile) -->
   <Item.Actions class="col-start-3 row-start-1 py-1 pr-1.5 pl-1 min-mid:hidden">
-    {#if startTime}<span class="text-small font-semibold whitespace-nowrap text-primary-ink">{startTime}</span>{/if}
+    {#if startTime}<span class="text-small font-semibold whitespace-nowrap tabular-nums text-primary-ink">{startTime}</span>{/if}
   </Item.Actions>
 
   <!-- comment (mobile: under the title) + lyrics and extra buttons (desktop) -->
-  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden')}>
-    <div class={cn(compactComment && 'min-mid:max-big:hidden', "min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg min-mid:font-medium")}>{@render comment?.()}</div>
-    <div class="flex items-stretch max-mid:hidden">
+  <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden', compactComment && 'min-mid:max-big:hidden')}>
+    <div class="min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg">{@render comment?.()}</div>
+    {#if !compactComment}<div class="flex items-stretch max-mid:hidden">
       {#if actions}<div class="flex items-stretch">{@render actions()}</div>{/if}
       {#if song.lyrics && onlyrics}
         <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class={cn('no-tint h-auto min-h-full w-16 shrink-0 self-stretch rounded-none text-glyph', !actions && 'ml-2')} onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {/if}
-    </div>
+    </div>{/if}
   </div>
 
   <!-- musicians (+ desktop start time) -->
-  <div class="col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5">
+  <div class={cn("col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:col-start-3")}>
     <div class="grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0">
       {#each cells as cell (cell.name)}
         {@const cls = cn(
@@ -169,7 +207,7 @@
         {/if}
       {/each}
     </div>
-    {#if startTime}<span class="hidden shrink-0 text-body-lg font-bold text-primary-ink min-mid:inline">{startTime}</span>{/if}
+    {#if startTime}<span class="hidden shrink-0 text-body-lg font-bold tabular-nums text-primary-ink min-mid:inline">{startTime}</span>{/if}
   </div>
 
   <!-- far-right control buttons (desktop) -->

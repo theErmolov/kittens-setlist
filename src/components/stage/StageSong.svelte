@@ -63,6 +63,7 @@
   onclick={ontoggle}
   onlyrics={onlyricsclick}
   actions={entry.personalComment ? noteButton : undefined}
+  personalComment={entry.personalComment}
   cells={rosterCells}
   compactComment
   hasComment={!!entry.comment}
@@ -73,5 +74,5 @@
 </StageRow>
 
 {#snippet noteButton()}
-  <IconButton class="no-tint h-auto min-h-10 w-full rounded-none min-mid:w-16 min-mid:text-glyph" variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); onnoteclick(); }} />
+  <IconButton class="no-tint" variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); onnoteclick(); }} />
 {/snippet}
