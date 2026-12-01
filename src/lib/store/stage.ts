@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { currentTier, onTierChange, type ScreenTier } from '$lib/breakpoints';
 import { createStore } from 'zustand/vanilla';
 import { derived } from 'svelte/store';
 import { currentUser } from '$lib/auth';
@@ -62,6 +63,12 @@ stageStore.subscribe((s, prev) => {
 // ── Lyrics overlay ──────────────────────────────────────────────────────────
 
 const HIDE_CHORDS_KEY = 'lyrics_hide_chords';
+/** The text size chosen with the zoom controls: ONE size for every song, remembered in this browser separately for each screen size. */
+const zoomKey = (tier: ScreenTier) => `lyrics_zoom_${tier}`;
+const storedZoom = (tier: ScreenTier = currentTier()): number | null => {
+  const raw = browser ? localStorage.getItem(zoomKey(tier)) : null;
+  return raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : null;
+};
 
 interface LyricsState {
   hideChords: boolean;
@@ -75,11 +82,11 @@ interface LyricsState {
   hasPagination: boolean;
 }
 
-/** UI state of the lyrics overlay (the hide-chords toggle is persisted). */
+/** UI state of the lyrics overlay (the hide-chords toggle and the text size are persisted). */
 export const lyricsStore = createStore<LyricsState>(() => ({
   hideChords: browser && localStorage.getItem(HIDE_CHORDS_KEY) === 'true',
   transpose: 0,
-  userFontSize: null,
+  userFontSize: storedZoom(),
   dropdownOpen: false,
   autoFontSize: 12,
   columns: 1,
@@ -89,8 +96,12 @@ export const lyricsStore = createStore<LyricsState>(() => ({
 }));
 
 lyricsStore.subscribe((s, prev) => {
-  if (browser && s.hideChords !== prev.hideChords) localStorage.setItem(HIDE_CHORDS_KEY, String(s.hideChords));
+  if (!browser) return;
+  if (s.hideChords !== prev.hideChords) localStorage.setItem(HIDE_CHORDS_KEY, String(s.hideChords));
+  if (s.userFontSize !== prev.userFontSize && s.userFontSize !== null) localStorage.setItem(zoomKey(currentTier()), String(s.userFontSize));
 });
+// Crossing a screen-size boundary switches to that size's remembered text size.
+if (browser) onTierChange(tier => lyricsStore.setState({ userFontSize: storedZoom(tier) }));
 
 /** Admins and approved writers can mark songs as played on the stage. */
 export const stageCanMark = derived(currentUser, u => u?.isAdmin === true || (u?.status === 'approved' && u?.role === 'writer'));

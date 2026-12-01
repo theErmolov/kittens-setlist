@@ -1,7 +1,7 @@
 /**
  * DEV ONLY — an in-browser fake of the backend, so every page (incl. the admin area) can be seen without a login or the real API.
  * Switched on by `VITE_DEV_MOCK=1` in `.env` (see AGENTS.md "Local dev setup") and only ever loaded from `src/hooks.client.ts`
- * behind `import.meta.env.DEV`, so production builds contain none of it. Writes are acknowledged but not persisted (users are kept in memory).
+ * behind `import.meta.env.DEV`, so production builds contain none of it. Writes change the mock data, which is kept in localStorage: it survives page reloads and is reset when the dev server restarts.
  */
 import { PUBLIC_API_URL } from '$env/static/public';
 import type { AuditLogEntry, BandMusician, BudgetEntry, PresenceEntry, Rehearsal, Setlist, Song, User } from '$lib/types';
@@ -84,6 +84,20 @@ const D = {
 };
 
 /** Everyone in the (snapshot or sample) list counts as online right now: the timestamps are refreshed on every request, so entries never expire. */
+// Data written in the mock survives page reloads (localStorage) but is reset when the dev server restarts (`__DEV_SERVER_ID__`).
+declare const __DEV_SERVER_ID__: string;
+const STATE_KEY = 'dev_mock_state';
+const PERSISTED = ['users', 'musicians', 'songs', 'setlists', 'rehearsals', 'audit', 'budget', 'notificationPreferences'] as const;
+try {
+  const saved = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
+  if (saved?.serverId === __DEV_SERVER_ID__) Object.assign(D, saved.data);
+  else localStorage.removeItem(STATE_KEY);
+} catch { localStorage.removeItem(STATE_KEY); }
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify({ serverId: __DEV_SERVER_ID__, data: Object.fromEntries(PERSISTED.map(k => [k, D[k]])) })); }
+  catch { /* storage full: the changes stay in memory only */ }
+}
+
 const presence = (): PresenceEntry[] => (D.presence ?? SAMPLE_PRESENCE).map((p, i) => ({
   ...p, lastSeen: new Date(Date.now() - i * 15_000).toISOString(), expiresAt: Math.floor(Date.now() / 1000) + 60,
 }));
@@ -93,12 +107,103 @@ const SAMPLE_PRESENCE: PresenceEntry[] = [
   { room: 'setlist:sl1', clientId: 'c3', name: 'гость', canMark: false, lastSeen: new Date(Date.now() - 50_000).toISOString(), expiresAt: Math.floor(Date.now() / 1000) + 40 },
 ];
 
+let nextId = 1;
+const newId = (prefix: string) => `${prefix}-mock-${Date.now().toString(36)}-${nextId++}`;
+
+/** Writes: change the in-memory data (kept until the page is reloaded) and answer like the backend does (the updated entity). `undefined` = not a write we know. */
+function write(method: string, seg: string[], body: any): unknown {
+  const [kind, id, sub, subId] = seg;
+  const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some(x => x.id === item.id) ? list.map(x => (x.id === item.id ? item : x)) : [...list, item]);
+  const sortOrdered = <T extends { order: number }>(entries: T[]) => entries.sort((x, y) => x.order - y.order).map((e, i) => ({ ...e, order: i }));
+
+  if (kind === 'rehearsals') {
+    if (!id && method === 'POST') {
+      const { copyFromId: _copy, ...draft } = body ?? {};
+      const created = { ...draft, songs: draft.songs ?? [], attendees: draft.attendees ?? [], cancelled: !!draft.cancelled, id: newId('r'), version: 1, createdAt: new Date().toISOString(), createdBy: D.me.telegramId ?? '1' } as Rehearsal;
+      D.rehearsals = [...D.rehearsals, created];
+      return created;
+    }
+    if (id && method === 'PUT') {
+      const saved = { ...body, id, version: (D.rehearsals.find(r => r.id === id)?.version ?? 0) + 1 } as Rehearsal;
+      D.rehearsals = upsert(D.rehearsals, saved);
+      return saved;
+    }
+    if (id && method === 'DELETE') { D.rehearsals = D.rehearsals.filter(r => r.id !== id); return {}; }
+    if (id && sub === 'progress') return D.rehearsals.find(r => r.id === id);
+  }
+  if (kind === 'setlists') {
+    if (!id && method === 'POST') {
+      const created = { id: newId('sl'), name: body.name, date: body.date, startTime: body.startTime, vibe: !!body.vibe, entries: [], subsets: [] } as Setlist;
+      D.setlists = [...D.setlists, created];
+      return created;
+    }
+    if (id && !sub && method === 'PUT') { D.setlists = upsert(D.setlists, { ...body, id }); return body; }
+    if (id && !sub && method === 'DELETE') { D.setlists = D.setlists.filter(sl => sl.id !== id); return {}; }
+    const sl = D.setlists.find(x => x.id === id);
+    if (sl && sub) {
+      const entries = [...sl.entries];
+      let next: Setlist | undefined;
+      if (sub === 'played' && method === 'POST') {
+        next = { ...sl, entries: entries.map(e => ((body.songId && e.songId === body.songId) || (body.breakOrder !== undefined && e.order === body.breakOrder && e.breakMinutes !== undefined)
+          ? { ...e, played: !e.played, playedAt: !e.played ? new Date().toISOString() : undefined } : e)) };
+      } else if (sub === 'mark-through') {
+        next = { ...sl, entries: entries.map(e => (e.order <= body.targetOrder && !e.played ? { ...e, played: true, playedAt: new Date().toISOString() } : e)) };
+      } else if (sub === 'order') {
+        next = { ...sl, entries: sortOrdered(body.entries ?? entries), ...(body.subsets ? { subsets: body.subsets } : {}) };
+      } else if (sub === 'songs' && method === 'POST') {
+        const have = new Set(entries.map(e => e.songId));
+        const added = (body.songs as Song[]).filter(song => !have.has(song.id)).map((song, i) => ({ songId: song.id, song, order: entries.length + i, played: false }));
+        next = { ...sl, entries: [...entries, ...added] };
+      } else if (sub === 'songs' && method === 'DELETE') {
+        next = { ...sl, entries: sortOrdered(entries.filter(e => e.songId !== subId)) };
+      } else if (sub === 'breaks' && method === 'POST') {
+        next = { ...sl, entries: [...entries, { order: entries.length, breakMinutes: body.minutes, played: false }] };
+      } else if (sub === 'breaks' && method === 'DELETE') {
+        next = { ...sl, entries: sortOrdered(entries.filter(e => !(e.breakMinutes !== undefined && e.order === Number(subId)))) };
+      } else if (sub === 'breaks' && method === 'PATCH') {
+        next = { ...sl, entries: entries.map(e => (e.breakMinutes !== undefined && e.order === Number(subId) ? { ...e, breakMinutes: body.minutes } : e)) };
+      } else if (sub === 'entry-comment') {
+        next = { ...sl, entries: entries.map(e => (e.order === body.order ? { ...e, comment: body.comment } : e)) };
+      } else if (sub === 'entry-song') {
+        next = { ...sl, entries: entries.map(e => (e.order === body.order ? { ...e, song: body.song } : e)) };
+      } else if (sub === 'comment') {
+        next = { ...sl, comment: body.comment };
+      } else if (sub === 'entry-progress') {
+        next = { ...sl, entries: entries.map(e => (e.order === body.order && e.song ? { ...e, song: { ...e.song, progress: { ...(e.song.progress ?? {}), [body.musicianName]: body.stage } } } : e)) };
+      }
+      if (next) { D.setlists = D.setlists.map(x => (x.id === id ? next! : x)); return next; }
+      return sl;
+    }
+  }
+  if (kind === 'songs') {
+    if (!id && method === 'POST') { const created = { ...body, id: newId('s') } as Song; D.songs = [...D.songs, created]; return created; }
+    if (id && !sub && method === 'PUT') { D.songs = upsert(D.songs, { ...body, id }); return body; }
+    if (id && !sub && method === 'DELETE') { D.songs = D.songs.filter(x => x.id !== id); return {}; }
+  }
+  if (kind === 'musicians') {
+    if (!id && method === 'POST') { const created = { ...body, id: newId('m') } as BandMusician; D.musicians = [...D.musicians, created]; return created; }
+    if (id && method === 'PUT') { D.musicians = upsert(D.musicians, { ...body, id }); return body; }
+    if (id && method === 'DELETE') { D.musicians = D.musicians.filter(x => x.id !== id); return {}; }
+  }
+  if (kind === 'budget') {
+    if (!id && method === 'POST') { const created = { ...body, id: newId('b'), createdAt: new Date().toISOString(), createdBy: '1' } as BudgetEntry; D.budget = [...D.budget, created]; return created; }
+    if (id && !sub && method === 'PUT') { D.budget = upsert(D.budget, { ...body, id }); return body; }
+    if (id && !sub && method === 'DELETE') { D.budget = D.budget.filter(x => x.id !== id); return {}; }
+  }
+  return undefined;
+}
+
 function route(method: string, path: string, url: URL, body: unknown): unknown {
   const seg = path.split('/').filter(Boolean);
+  if (method !== 'GET' && seg[0] !== 'auth' && seg[0] !== 'presence') {
+    const written = write(method, seg.map(decodeURIComponent), body);
+    if (written !== undefined) { saveState(); return written; }
+  }
   if (path === '/auth/me') return D.me;
   if (path === '/auth/users' && method === 'GET') return D.users;
   if (seg[0] === 'auth' && seg[1] === 'users' && method === 'PATCH') {
     D.users = D.users.map(u => (u.id === decodeURIComponent(seg[2]) ? { ...u, ...(body as Partial<User>) } : u));
+    saveState();
     return D.users.find(u => u.id === decodeURIComponent(seg[2]));
   }
   if (path === '/auth/audit-log') return { items: D.audit, nextCursor: undefined };

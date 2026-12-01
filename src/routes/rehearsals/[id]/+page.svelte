@@ -37,6 +37,10 @@
   import { useStore } from '$lib/store/bridge';
   import { rehearsalDetailStore as detail } from '$lib/store/rehearsals';
   import RehearsalForm from '$components/rehearsals/RehearsalForm.svelte';
+  import SongEditModal from '$components/backlog/SongEditModal.svelte';
+  import { useUpdateEntrySong } from '$lib/query/setlistMutations';
+  import { useSyncEntryToCatalog } from '$lib/query/setlistEditor';
+  import type { Song } from '$lib/types';
 
   const qc = useQueryClient();
   const id = $derived(page.params.id!);
@@ -58,11 +62,13 @@
   const st = () => detail.getState();
   const busyS = useStore(detail, s => s.busy), errorS = useStore(detail, s => s.error), showFormS = useStore(detail, s => s.showForm);
   const repeatingS = useStore(detail, s => s.repeating), readinessFirstS = useStore(detail, s => s.readinessFirst), participantsS = useStore(detail, s => s.participantFilter), filterOpenS = useStore(detail, s => s.filterOpen), filterTextS = useStore(detail, s => s.filterText);
+  const editKeyS = useStore(detail, s => s.editKey);
   const lyricsS = useStore(detail, s => s.lyricsKey), confirmS = useStore(detail, s => s.confirm);
   const dragEnabled = useStore(dragModeStore, s => s.enabled);
   const mobile = useStore(noteStore, s => s.mobile);
   const dragIndexS = useStore(detail, s => s.dragIndex), dropIndexS = useStore(detail, s => s.dropIndex), dragMovedS = useStore(detail, s => s.dragMoved);
   const busy = $derived($busyS), showForm = $derived($showFormS), repeating = $derived($repeatingS), readinessFirst = $derived($readinessFirstS);
+  const editing = $derived($editKeyS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $editKeyS) ?? null : null);
   const lyrics = $derived($lyricsS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $lyricsS) ?? null : null);
   const dragIndex = $derived($dragIndexS), dropIndex = $derived($dropIndexS), dragMoved = $derived($dragMovedS);
   const error = $derived($errorS || (loadFailed ? $rt.error : ''));
@@ -272,6 +278,21 @@
     );
     await persist({ songs }, true).catch(() => {});
   }
+  const updateEntrySong = useUpdateEntrySong(), syncToCatalog = useSyncEntryToCatalog();
+  /** The song dialog of the setlist: saves the rehearsal's copy, then the same change in the source setlist and the catalog (best effort). */
+  async function saveSong(updated: Song) {
+    const item = editing;
+    if (!item || !rehearsal) return;
+    const key = rehearsalSongKey(item);
+    await persist({ songs: rehearsal.songs.map(s => (rehearsalSongKey(s) === key ? { ...s, song: updated } : s)) }).catch(() => {});
+    const source = item.sourceSetlistId ? setlists.find(sl => sl.id === item.sourceSetlistId) : undefined;
+    const entry = source?.entries.find(e => e.songId === item.songId);
+    try {
+      if (source && entry) await updateEntrySong.mutateAsync({ setlistId: source.id, order: entry.order, song: updated });
+      if (item.songId && !entry?.setlistOnly) await syncToCatalog.mutateAsync({ songId: item.songId, edited: updated });
+    } catch (err) { console.error('Failed to sync the edited song:', err); }
+    patch({ editKey: null });
+  }
   function action(p: Partial<Rehearsal>) { return persist(p).catch(() => {}); }
   async function saveForm(draft: RehearsalDraft) {
     if (repeating) { const created = await createMut.mutateAsync({ draft, copyFromId: rehearsal?.id }); patch({ showForm: false }); await goto(`${base}/rehearsals/${created.id}`); }
@@ -423,7 +444,7 @@
     {@const noteBtn = 'no-tint h-auto min-h-10 w-full rounded-none min-mid:w-16 min-mid:text-glyph'}
     <StageRow
       song={item.song}
-      position={index + 1}
+      position={sortedSongs.indexOf(item) + 1}
       played={!!item.played}
       interactive={editable && !busy}
       onclick={() => togglePlayed(item)}
@@ -455,11 +476,21 @@
         {#if personal}<IconButton class={noteBtn} variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); patch({ levelPicker: null }); notePopoverStore.getState().toggle(songKey, personal, e.currentTarget as HTMLElement); }} />{/if}
       {/snippet}
       {#snippet endActions()}
-        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '🗑️', label: $rt.remove, destructive: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
+        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
       {/snippet}
     </StageRow>
   {/snippet}
 </StageView>
+
+{#if editing}
+  <SongEditModal
+    song={{ ...editing.song, comment: editing.song.comment ?? '', personalComment: personalNote(editing) ?? '' }}
+    {musicians}
+    mode="entry"
+    onclose={() => patch({ editKey: null })}
+    onsave={saveSong}
+  />
+{/if}
 
 <!-- Small screens: filter | actions menu (centre) | drag, like the other pages' bottom bars. -->
 <div class="fixed right-0 bottom-0 left-0 z-21 hidden safe-bar-lg grid-cols-[1fr_auto_1fr] items-center gap-2 border-t bg-card px-2 max-mid:grid">

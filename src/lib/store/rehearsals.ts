@@ -41,6 +41,8 @@ interface DetailState {
   levelPicker: { key: string; name: string; anchor: HTMLElement } | null;
   /** Key (rehearsalSongKey) of the song whose lyrics are open; the song comes from the rehearsal query. */
   lyricsKey: string | null;
+  /** Key of the song being edited in the song dialog (the setlist's «edit song»). */
+  editKey: string | null;
   /** Open confirmation dialog for destructive session actions. */
   confirm: 'cancel' | 'delete' | null;
   dragIndex: number | null;
@@ -53,7 +55,7 @@ interface DetailState {
 }
 
 const detailInitial = {
-  busy: false, error: '', showForm: false, repeating: false, readinessFirst: false, participantFilter: [] as string[], filterText: '', filterOpen: false, columnVisibility: {}, levelPicker: null, lyricsKey: null, confirm: null,
+  busy: false, error: '', showForm: false, repeating: false, readinessFirst: false, participantFilter: [] as string[], filterText: '', filterOpen: false, columnVisibility: {}, levelPicker: null, lyricsKey: null, editKey: null, confirm: null,
   dragIndex: null, dropIndex: null, dragMoved: false,
 };
 

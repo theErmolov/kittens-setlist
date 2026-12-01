@@ -56,7 +56,7 @@
   const actions = songEditStore.getState();
   const setField = actions.setField;
   const labelClass = 'text-body font-normal text-muted-foreground';
-  const instClass = 'hover:border-primary h-8.5 w-8.5 min-w-8.5 flex-none px-0 text-[1.35rem] on:border-primary on:bg-primary';
+  const instClass = 'hover:border-primary h-8.5 w-8.5 min-w-8.5 flex-none px-0 text-[1.35rem] on:border-primary on:bg-primary max-mid:aspect-square max-mid:h-auto max-mid:w-auto max-mid:min-w-0 max-mid:flex-1 max-mid:text-[1.1rem]';
   const catActive: Record<Category, string> = {
     top: 'on:border-category-top-active-border on:bg-category-top-active-bg on:text-category-top-active-ink',
     mid: 'on:border-category-mid-active-border on:bg-category-mid-active-bg on:text-category-mid-active-ink',
@@ -77,11 +77,11 @@
   ]);
   const rosterColumns: ColumnDef<RosterRow>[] = [
     { id: 'name', header: () => $t.song.musicians, cell: ({ row }) => renderSnippet(nameCell as never, row.original),
-      meta: { cellClass: 'max-mid:order-1 max-mid:min-w-0 max-mid:flex-1' } },
+      meta: { cellClass: 'max-mid:col-start-1 max-mid:row-start-1 max-mid:min-w-0' } },
     { id: 'instruments', header: () => '', cell: ({ row }) => renderSnippet(instCell as never, row.original),
-      meta: { cellClass: 'w-full max-mid:order-3 max-mid:basis-full' } },
+      meta: { cellClass: 'w-full max-mid:col-span-2 max-mid:row-start-2' } },
     { id: 'progress', header: () => $t.song.progress, cell: ({ row }) => renderSnippet(progCell as never, row.original),
-      meta: { cellClass: 'max-mid:order-2' } },
+      meta: { cellClass: 'max-mid:col-start-2 max-mid:row-start-1' } },
   ];
   const table = createSvelteTable<RosterRow>({
     get data() { return rosterRows; },
@@ -290,12 +290,13 @@
                 headerClass="max-mid:hidden"
                 bodyClass="max-mid:block"
                 headRowClass="hover:bg-transparent"
-                cellClass="border-y border-border bg-(--bg) py-1.25 first:rounded-l-lg first:border-l last:rounded-r-lg last:border-r not-last:border-r-0 max-mid:px-2 max-mid:py-0"
+                cellClass="py-1.25 min-mid:border-y min-mid:border-border min-mid:bg-(--bg) min-mid:first:rounded-l-lg min-mid:first:border-l min-mid:last:rounded-r-lg min-mid:last:border-r min-mid:not-last:border-r-0 max-mid:p-0"
                 rowClass={row => {
                   const r = row.original;
                   const isAdd = r.kind === 'guest' && !guestOf(r.id)?.name.trim();
                   const missingInst = r.kind === 'guest' && guestsMissingInstrument.has(r.id);
-                  return `border-0 max-mid:flex max-mid:flex-wrap max-mid:items-center max-mid:gap-y-1 max-mid:py-2 ${isAdd ? 'opacity-75 focus-within:opacity-100 [&>td]:border-dashed' : ''} ${missingInst ? 'bg-destructive/10' : ''}`;
+                  // Small screens: the row is one card (border + background on the row, not on its wrapped cells).
+                  return `border-0 max-mid:grid max-mid:grid-cols-[1fr_auto] max-mid:items-center max-mid:gap-y-1.5 max-mid:rounded-lg max-mid:border max-mid:border-border max-mid:bg-(--bg) max-mid:p-2 ${isAdd ? 'opacity-75 focus-within:opacity-100 max-mid:border-dashed min-mid:[&>td]:border-dashed' : ''} ${missingInst ? 'max-mid:bg-destructive/10 min-mid:bg-destructive/10' : ''}`;
                 }}
               />
             </div>

@@ -15,6 +15,23 @@ export function breakpoint(name: Tier): number {
   return Number.isFinite(value) ? value : FALLBACK[name];
 }
 
+export type ScreenTier = 'small' | 'mid' | 'big';
+
+/** The current screen-size tier (`'big'` outside the browser). */
+export function currentTier(): ScreenTier {
+  if (!browser) return 'big';
+  return below('mid').matches ? 'small' : below('big').matches ? 'mid' : 'big';
+}
+
+/** Calls `fn` with the new tier every time the viewport crosses a tier boundary. */
+export function onTierChange(fn: (tier: ScreenTier) => void): void {
+  if (!browser) return;
+  let last = currentTier();
+  const check = () => { const now = currentTier(); if (now !== last) { last = now; fn(now); } };
+  below('mid').addEventListener('change', check);
+  below('big').addEventListener('change', check);
+}
+
 /** Media query list that matches while the viewport is narrower than tier `name` (`below('mid')` = small view). */
 export function below(name: Tier, minWidth = 0): MediaQueryList {
   return window.matchMedia(`(width < ${Math.max(breakpoint(name), minWidth)}px)`);

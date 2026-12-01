@@ -25,7 +25,8 @@
   // ── Constants ──────────────────────────────────────────────────────────────
 
   const MIN_FONT = 12;
-  const MAX_FONT = 100;
+  const MAX_FONT = 50; // the auto-fit ceiling
+  const MAX_ZOOM = 48; // the zoom controls' ceiling (also clamps a larger size remembered earlier)
   const FONT_FAMILY = `'JetBrains Mono', 'Consolas', 'Courier New', monospace`;
   const LINE_HEIGHT = 1.6;
   const BODY_PAD_L = 20;     // left padding
@@ -134,7 +135,7 @@
     return Math.max(...Array.from({ length: 12 }, (_, i) => transposeChord(originalKey, i).length));
   });
 
-  let effectiveFontSize = $derived($userFontSize ?? $autoFontSize);
+  let effectiveFontSize = $derived(Math.min($userFontSize ?? $autoFontSize, $userFontSize === null ? MAX_FONT : MAX_ZOOM));
 
   let totalPages = $derived(Math.max(1, Math.ceil($renderedColumns.length / $columns)));
   let visibleColumns = $derived($renderedColumns.slice($currentPage * $columns, ($currentPage + 1) * $columns));
@@ -332,12 +333,6 @@
 
   $effect(() => { song; set({ currentPage: 0, dropdownOpen: false }); });
   $effect(() => { song; set({ transpose: song.transpose ?? 0 }); });
-  $effect(() => {
-    void song.id;
-    if (!browser) return;
-    const stored = localStorage.getItem(`lyrics_zoom_${song.id}`);
-    set({ userFontSize: stored !== null ? Number(stored) : null });
-  });
 
   function toggleChords() {
     set(s => ({ hideChords: !s.hideChords, dropdownOpen: false, currentPage: 0 }));
@@ -346,9 +341,8 @@
   // ── Zoom ──────────────────────────────────────────────────────────────────
 
   function setZoom(size: number) {
-    const next = Math.min(96, Math.max(MIN_FONT, Math.round(size)));
-    set({ userFontSize: next });
-    if (browser) localStorage.setItem(`lyrics_zoom_${song.id}`, String(next));
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_FONT, Math.round(size)));
+    set({ userFontSize: next }); // remembered globally by the store
   }
   const zoomIn = () => setZoom(effectiveFontSize + 1);
   const zoomOut = () => setZoom(effectiveFontSize - 1);
@@ -399,26 +393,27 @@
       {#if $hasPagination}
         <span class="shrink-0 whitespace-nowrap text-body text-muted-foreground">{$currentPage + 1} / {totalPages}</span>
       {/if}
-      <div class="flex shrink-0 items-center gap-2 max-mid:w-full max-mid:flex-wrap max-mid:justify-end">
+      <!-- Small screens: every control sits in ONE row (the zoom slider takes the leftover width). -->
+      <div class="flex shrink-0 items-center gap-2 max-mid:w-full max-mid:gap-1">
         {#if originalKey}
-          <IconButton icon="🚫" label={$hideChords ? $t.stage.showChords : $t.stage.hideChords} class={pressedOn} pressed={$hideChords} onpressedchange={() => toggleChords()} />
+          <IconButton icon="🚫" label={$hideChords ? $t.stage.showChords : $t.stage.hideChords} text={$hideChords ? $t.stage.showChords : $t.stage.hideChords} class={pressedOn} pressed={$hideChords} onpressedchange={() => toggleChords()} />
         {/if}
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 max-mid:min-w-0 max-mid:flex-1 max-mid:gap-1">
           <IconButton icon="A−" label={$t.stage.zoomOut} class="font-semibold" onclick={zoomOut} />
           <Slider
             type="single"
-            class="w-24 [&_[data-slot=slider-thumb]]:size-5"
+            class="w-24 max-mid:min-w-8 max-mid:flex-1 [&_[data-slot=slider-thumb]]:size-5"
             min={MIN_FONT}
-            max={96}
+            max={MAX_ZOOM}
             step={1}
-            value={Math.min(96, Math.max(MIN_FONT, effectiveFontSize))}
+            value={Math.min(MAX_ZOOM, Math.max(MIN_FONT, effectiveFontSize))}
             onValueChange={setZoom}
             aria-label={$t.stage.zoomIn}
           />
           <IconButton icon="A+" label={$t.stage.zoomIn} class="font-semibold" onclick={zoomIn} />
         </div>
         {#if originalKey && !$hideChords}
-          <div class="flex items-center gap-2">
+          <div class="flex shrink-0 items-center gap-2 max-mid:gap-1">
             <IconButton icon="▼" label={$t.stage.semitoneDown} class="text-muted-foreground" onclick={transposeDown} />
             <DropdownMenu.Root open={$dropdownOpen} onOpenChange={(o) => set({ dropdownOpen: o })}>
               <DropdownMenu.Trigger>

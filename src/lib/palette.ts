@@ -7,10 +7,10 @@ import type { LearningStage } from '$lib/types';
 
 /** Tinted badge for a learning stage: translucent fill + dark ink (queue = gray, structure = red, mastering = yellow, ready = green). */
 export const STAGE_BADGE: Record<LearningStage, string> = {
-  queue: 'bg-stage-queue-bg text-stage-queue-ink',
-  structure: 'bg-stage-structure-bg text-stage-structure-ink',
-  mastering: 'bg-stage-mastering-bg text-stage-mastering-ink',
-  ready: 'bg-stage-ready-bg text-stage-ready-ink',
+  queue: 'bg-stage-queue-bg text-stage-queue-ink dark:text-stage-cell-ink',
+  structure: 'bg-stage-structure-bg text-stage-structure-ink dark:text-stage-cell-ink',
+  mastering: 'bg-stage-mastering-bg text-stage-mastering-ink dark:text-stage-cell-ink',
+  ready: 'bg-stage-ready-bg text-stage-ready-ink dark:text-stage-cell-ink',
 };
 
 const STAGE_TINT: Record<LearningStage, string> = {

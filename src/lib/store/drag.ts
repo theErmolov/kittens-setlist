@@ -1,8 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { browser } from '$app/environment';
-import { below } from '$lib/breakpoints';
-
-type Tier = 'small' | 'mid' | 'big';
+import { currentTier, onTierChange, type ScreenTier as Tier } from '$lib/breakpoints';
 
 interface DragModeState {
   /** Whether drag-and-drop reordering is on at the CURRENT screen size (what the views read). */
@@ -14,8 +12,6 @@ interface DragModeState {
   toggle: () => void;
   setTier: (tier: Tier) => void;
 }
-
-const currentTier = (): Tier => (!browser ? 'big' : below('mid').matches ? 'small' : below('big').matches ? 'mid' : 'big');
 
 /**
  * Whether drag-and-drop reordering is switched on (rehearsal songs, setlist entries). Each screen size has its own switch:
@@ -32,9 +28,4 @@ export const dragModeStore = createStore<DragModeState>((set, get) => ({
   setTier: tier => { if (tier !== get().tier) set(s => ({ tier, enabled: s.byTier[tier] })); },
 }));
 
-if (browser) {
-  const sync = () => dragModeStore.getState().setTier(currentTier());
-  below('mid').addEventListener('change', sync);
-  below('big').addEventListener('change', sync);
-  sync();
-}
+if (browser) onTierChange(tier => dragModeStore.getState().setTier(tier));

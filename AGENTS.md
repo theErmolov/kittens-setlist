@@ -33,7 +33,7 @@ PUBLIC_API_URL=https://bw1e6cey18.execute-api.eu-central-1.amazonaws.com/prod
 
 Then `npm install && npm run dev`.
 
-**Dev-only mock API (config toggle):** add `VITE_DEV_MOCK=1` to `.env` to replace the backend with in-browser mock data (`src/lib/dev/mockApi.ts`, loaded from `src/hooks.client.ts`). You are logged in as a mock admin, so every page incl. `/admin` works without Telegram or the real API; writes are acknowledged but not persisted. It only works under `npm run dev` — production builds never include it. Remove the line (or set it to `0`) to use the real backend.
+**Dev-only mock API (config toggle):** add `VITE_DEV_MOCK=1` to `.env` to replace the backend with in-browser mock data (`src/lib/dev/mockApi.ts`, loaded from `src/hooks.client.ts`). You are logged in as a mock admin, so every page incl. `/admin` works without Telegram or the real API; what you change (songs, setlists, rehearsals, users…) is saved in the browser: it survives page reloads and resets when `npm run dev` is restarted. It only works under `npm run dev` — production builds never include it. Remove the line (or set it to `0`) to use the real backend.
 
 ## Local dev auth
 
