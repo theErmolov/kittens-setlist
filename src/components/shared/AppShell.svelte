@@ -19,6 +19,7 @@
   import { suppressNativeTitles } from '$lib/nativeTitles';
   import { currentUser, authLoading, canAccessRehearsals, initAuth, setCachedNavFlags } from '$lib/auth';
   import { usersQuery } from '$lib/query/queries';
+  import { calendarStore } from '$lib/store/calendar';
   import { presenceIndicator } from '$lib/presence';
   import { useLogout } from '$lib/query/auth';
   import { useStore } from '$lib/store/bridge';
@@ -121,11 +122,16 @@
   </Tooltip.Root>
 {/snippet}
 
-{#snippet navItem(href: string, active: boolean, icon: string, label: string, inIcon?: import('svelte').Snippet, after?: import('svelte').Snippet, external = false)}
+{#snippet navItem(href: string, active: boolean, icon: string, label: string, inIcon?: import('svelte').Snippet, after?: import('svelte').Snippet, external = false, clearCalendar = false)}
   <NavigationMenu.Item class="h-full max-mid:min-w-0 max-mid:flex-1">
     <NavigationMenu.Link
       {href}
       active={active}
+      onclick={clearCalendar ? (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        calendarStore.getState().clearDay();
+        calendarStore.getState().setHoverIso(null);
+      } : undefined}
       class="h-full gap-1.25 rounded-none px-3.5 text-body-lg font-medium text-muted-foreground hover:bg-primary-soft hover:text-foreground focus:bg-transparent focus-visible:ring-inset data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground data-active:focus:bg-primary max-mid:w-full max-mid:justify-center max-mid:p-0 max-mid:text-title"
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     >
@@ -139,7 +145,7 @@
 {/snippet}
 
 {#snippet presenceDot(scope: 'backlog' | 'setlist')}
-  {#if $presenceIndicator.scope === scope && $presenceIndicator.state !== 'off'}
+  {#if $currentUser?.isAdmin && $presenceIndicator.scope === scope && $presenceIndicator.state !== 'off'}
     {@const alone = $presenceIndicator.state === 'alone'}
     {#snippet dot(props: Record<string, unknown>)}
       <span {...props} class="presence-dot absolute bottom-[-6px] left-1/2 size-1.25 -translate-x-1/2 rounded-full {alone ? 'alone bg-presence-alone animate-[presence-pulse-alone_1.8s_ease-out_infinite]' : 'bg-presence-online animate-[presence-pulse_1.8s_ease-out_infinite]'}"></span>
@@ -167,7 +173,7 @@
   {/each}
 </svg>
 <Tooltip.Provider delayDuration={150}>
-<header class="nav sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-card pr-3 pl-4 transition-colors max-mid:gap-2.5 max-mid:pl-2.5">
+<header class="nav sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-card pr-3 pl-4 transition-colors max-mid:gap-1 max-mid:px-2">
   <Tooltip.Root>
     <Tooltip.Trigger>
       {#snippet child({ props })}
@@ -186,12 +192,12 @@
       </span>
     </Tooltip.Content>
   </Tooltip.Root>
-  <NavigationMenu.Root viewport={false} class="h-full max-w-none flex-1 justify-start [&>div]:h-full [&>div]:flex-1">
+  <NavigationMenu.Root viewport={false} class="h-full min-w-0 max-w-none flex-1 justify-start [&>div]:h-full [&>div]:min-w-0 [&>div]:flex-1">
     <NavigationMenu.List class="h-full w-full flex-1 justify-start">
       {@render navItem(`${base}/backlog`, path.startsWith('/backlog'), '🎵', $t.nav.backlog, backlogDot)}
-      {@render navItem(`${base}/setlists`, path.startsWith('/setlists'), '🎪', $t.nav.setlists, setlistDot)}
+      {@render navItem(`${base}/setlists`, path.startsWith('/setlists'), '🎪', $t.nav.setlists, setlistDot, undefined, false, true)}
       {#if $authLoading ? $navCanAccessRehearsals : $canAccessRehearsals}
-        {@render navItem(`${base}/rehearsals`, path.startsWith('/rehearsals'), '📅', $t.nav.rehearsals)}
+        {@render navItem(`${base}/rehearsals`, path.startsWith('/rehearsals'), '📅', $t.nav.rehearsals, undefined, undefined, false, true)}
       {/if}
       {#if $navIsAdmin}
         {@render navItem(`${base}/admin`, path.startsWith('/admin'), '🔑', $t.nav.admin, undefined, pendingDot)}
@@ -199,18 +205,17 @@
       {@render navItem('https://media.kittens.band', false, '📷', $t.nav.media, undefined, undefined, true)}
     </NavigationMenu.List>
   </NavigationMenu.Root>
-  <!-- Big tier: language, theme and logout as separate icon buttons. Smaller screens: one settings button (bottom drawer). -->
-  <div class="hidden items-center gap-2 big:flex">
-    <IconButton icon={$lang.toUpperCase()} label={$lang === 'ru' ? 'English' : 'Русский'} class="text-body font-semibold" onclick={toggleLang} />
+
+  <div class="flex shrink-0 items-center gap-2">
+    <IconButton icon={$lang.toUpperCase()} label={$lang === 'ru' ? 'English' : 'Русский'} class="hidden text-body font-semibold mid:inline-flex" onclick={toggleLang} />
     {#key dark}<IconButton icon={dark ? '☀️' : '🌙'} label={$t.common.themeToggle} onclick={toggleTheme} />{/key}
-    {#if $navLoggedIn}<IconButton icon="🚪" label={$t.common.logout} class="hover:border-destructive hover:text-destructive" onclick={handleLogout} />{/if}
-  </div>
-  <div class="big:hidden">
-    <RowActions drawer variant="outline" icon="⚙️" label={$t.common.settings} actions={[
-      { icon: '🌐', label: $lang === 'ru' ? 'English' : 'Русский', onselect: toggleLang },
-      { icon: dark ? '☀️' : '🌙', label: $t.common.themeToggle, onselect: toggleTheme },
-      ...($navLoggedIn ? [{ icon: '🚪', label: $t.common.logout, destructive: true, separatorBefore: true, onselect: handleLogout }] : []),
-    ]} />
+    {#if $navLoggedIn}<IconButton icon="🚪" label={$t.common.logout} class="hidden hover:border-destructive hover:text-destructive mid:inline-flex" onclick={handleLogout} />{/if}
+    <div class="mid:hidden">
+      <RowActions drawer variant="outline" icon="⚙️" label={$t.common.settings} actions={[
+        { icon: '🌐', label: $lang === 'ru' ? 'English' : 'Русский', onselect: toggleLang },
+        ...($navLoggedIn ? [{ icon: '🚪', label: $t.common.logout, destructive: true, separatorBefore: true, onselect: handleLogout }] : []),
+      ]} />
+    </div>
   </div>
 </header>
 

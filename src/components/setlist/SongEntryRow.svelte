@@ -29,7 +29,7 @@
   let {
     row, song, number, pct, pctTitle, played = false, stageOf, permanentNames, bubbleMusicians,
     time, rowClass, rowProps, dragCell, dragCellProps, onlyrics, titleFirst = false, ontitle, titleLabel, titleDisabled = false,
-    extras, comment, rowActions = [], below, colspan, disabledMusicians = [], oncell, cellLabel, personalNote, onpersonal,
+    extras, comment, rowActions = [], compactEdit, compactEditLabel, below, colspan, disabledMusicians = [], oncell, cellLabel, personalNote, onpersonal,
   }: {
     /** The TanStack row of the song table (its visible cells render through the column defs). */
     row: Row<any>;
@@ -73,6 +73,8 @@
     extras?: Snippet;
     /** Items of the row's «⋯» actions menu. */
     rowActions?: RowAction[];
+    compactEdit?: () => void;
+    compactEditLabel?: string;
     /** Rendered in an extra full-width row right after this one (rehearsal details). */
     below?: Snippet;
     /** Column count of the table, needed for `below`. */
@@ -219,6 +221,8 @@
           {@const bCls = cn(bubbleCls, b.isGuest && 'border-dashed border-border', b.tone)}
           {#if oncell}
             <Badge role="button" tabindex={off.has(b.name) ? -1 : 0} aria-disabled={off.has(b.name)} class={cn(bCls, 'cursor-pointer justify-start', off.has(b.name) && offCls)} aria-label={cellLabel?.(b.name)} onclick={e => !off.has(b.name) && oncell(b.name, e.currentTarget)} onkeydown={e => { if ((e.key === 'Enter' || e.key === ' ') && !off.has(b.name)) { e.preventDefault(); oncell(b.name, e.currentTarget); } }}>{@render bubbleBody()}</Badge>
+          {:else if bubbleMusicians && b.isGuest}
+            <span class="flex min-w-0 items-center gap-1 px-1 text-small text-muted-foreground">{@render bubbleBody()}</span>
           {:else}
             <Badge class={bCls}>{@render bubbleBody()}</Badge>
           {/if}
@@ -243,7 +247,10 @@
 {#snippet cActions()}
   <!-- Closed at the bottom only when it is the last row (the next row or header always brings its own top border). The buttons fill the whole cell, all the same size, with a thin border between them: stacked (⋯, note, lyrics) in the small view; from the mid tier up only the ⋯ is here (note and lyrics sit in the title cell). -->
   <div class="flex h-full flex-col border-t border-border max-mid:border-primary/30 min-mid:flex-row min-mid:items-center min-mid:justify-end min-mid:gap-2">
-    <RowActions inline="bare" class={cn(cellBtn, 'border-b last:border-b-0 min-mid:order-last min-mid:border-b-0')} actions={rowActions} />
+    <RowActions inline="bare" class={cn(cellBtn, 'border-b last:border-b-0 min-mid:order-last min-mid:border-b-0', compactEdit && 'max-big:hidden')} actions={rowActions} />
+    {#if compactEdit && compactEditLabel}
+      <IconButton icon="✏️" label={compactEditLabel} class="big:hidden" onclick={e => { e.stopPropagation(); compactEdit(); }} />
+    {/if}
     {#if personalNote && onpersonal}{@render rowButton($t.common.personalComment, '🤫', onpersonal)}{/if}
     {#if song.lyrics && onlyrics && !titleFirst}{@render rowButton($t.common.lyrics, '📝', () => onlyrics())}{/if}
   </div>

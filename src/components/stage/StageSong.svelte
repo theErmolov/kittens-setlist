@@ -39,15 +39,15 @@
 
   let permanentNames = $derived(new Set(musicians.map(m => m.name)));
 
-  // One cell per band musician (empty when they do not play, so the columns line up), then the ad-hoc guests.
+  // Keep band order, followed by guests, and omit musicians with no part.
   let rosterCells = $derived.by((): RosterCell[] => {
-    const cells: RosterCell[] = musicians.map(m => {
-      const instruments = song.musicians[m.name]?.instruments ?? [];
-      return { name: m.name, instruments, highlight: !!selectedMusician && m.name === selectedMusician && instruments.length > 0 };
+    const cells: RosterCell[] = musicians.flatMap(({ name }) => {
+      const instruments = song.musicians[name]?.instruments ?? [];
+      return instruments.length ? [{ name, instruments, highlight: name === selectedMusician }] : [];
     });
     for (const [name, role] of Object.entries(song.musicians)) {
       if (!permanentNames.has(name) && role.instruments.length > 0) {
-        cells.push({ name, instruments: role.instruments, highlight: !!selectedMusician && name === selectedMusician });
+        cells.push({ name, instruments: role.instruments, highlight: name === selectedMusician, plain: musicians.length > 0 });
       }
     }
     return cells;
@@ -64,6 +64,7 @@
   onlyrics={onlyricsclick}
   actions={entry.personalComment ? noteButton : undefined}
   cells={rosterCells}
+  compactComment
   hasComment={!!entry.comment}
 >
   {#snippet comment()}

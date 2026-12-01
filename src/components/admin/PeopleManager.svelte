@@ -29,9 +29,11 @@
   const qc = useQueryClient();
   const usersResult = createQuery(() => usersQuery());
   const users = $derived(usersResult.data ?? []);
+  const hasAvatars = $derived(users.some(user => user.photoUrl));
   const mutations = useAdminUserMutations();
   const ps = peopleStore.getState;
 
+  const showArchived = useStore(peopleStore, s => s.showArchived);
   const saving = useStore(peopleStore, s => s.saving);
   const error = useStore(peopleStore, s => s.error);
   const roleSelections = useStore(peopleStore, s => s.roleSelections);
@@ -57,15 +59,18 @@
       )
   );
   let mergeTargets = $derived(musicians.filter(user => !user.telegramId));
-  let orderedUsers = $derived([...users].sort(comparePeople));
+  let orderedUsers = $derived(users
+    .filter(user => $showArchived || user.status !== 'rejected' || user.musicianName)
+    .sort(comparePeople));
 
   // Data Table: rows are the users in their stored display order; the cells are snippets below.
   const cellBase = 'min-w-0';
   const columns = $derived<ColumnDef<User>[]>([
     { id: 'person', header: $t.admin.person, meta: { cellClass: `identity ${cellBase} whitespace-normal max-mid:p-0` }, cell: ({ row }) => renderSnippet(personCell, row.original) },
-    { id: 'role', header: $t.admin.role, meta: { cellClass: `role-cell ${cellBase} max-mid:self-start max-mid:p-0` }, cell: ({ row }) => renderSnippet(roleCell, row.original) },
-    { id: 'musician', header: $t.musicians.title, meta: { cellClass: `musician-cell ${cellBase} whitespace-normal max-mid:col-span-2 max-mid:min-h-7.5 max-mid:p-0` }, cell: ({ row }) => renderSnippet(musicianCell, row.original) },
-    { id: 'actions', header: '', meta: { cellClass: `actions-cell ${cellBase} w-16 max-mid:self-start max-mid:p-0` }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
+    { id: 'status', header: $t.admin.status, meta: { cellClass: 'max-mid:col-start-2 max-mid:row-start-1 max-mid:self-center max-mid:p-0' }, cell: ({ row }) => renderSnippet(statusCell, row.original) },
+    { id: 'role', header: $t.admin.role, meta: { cellClass: `role-cell ${cellBase} max-mid:col-start-3 max-mid:row-start-2 max-mid:justify-self-end max-mid:p-0` }, cell: ({ row }) => renderSnippet(roleCell, row.original) },
+    { id: 'musician', header: $t.musicians.title, meta: { cellClass: `musician-cell ${cellBase} whitespace-normal max-mid:col-span-2 max-mid:col-start-1 max-mid:row-start-2 max-mid:p-0` }, cell: ({ row }) => renderSnippet(musicianCell, row.original) },
+    { id: 'actions', header: '', meta: { cellClass: `actions-cell ${cellBase} w-16 max-mid:col-start-3 max-mid:row-start-1 max-mid:w-auto max-mid:justify-self-end max-mid:p-0` }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
   ]);
   const table = createSvelteTable<User>({
     get data() { return orderedUsers; },
@@ -256,7 +261,7 @@
       else if (user.status !== 'pending') out.push({ icon: '🎸', label: $t.admin.makeMusician, onselect: () => ps().startAttach(user.id) });
     }
     const destructive: RowAction[] = [];
-    if (canAct && user.status === 'pending') destructive.push({ icon: '❌', label: $t.admin.reject, destructive: true, onselect: () => void setStatus(user, 'rejected') });
+    if (canAct && user.status === 'pending') destructive.push({ icon: '❌', label: $t.admin.archiveRequest, destructive: true, onselect: () => void setStatus(user, 'rejected') });
     if (canAct && user.status === 'approved') destructive.push({ icon: '🚫', label: $t.admin.revoke, destructive: true, onselect: () => void setStatus(user, 'rejected') });
     if (user.musicianName && $editorUserId !== user.id) destructive.push({ icon: '🗑️', label: $t.budget.delete, destructive: true, onselect: () => ps().setRemoveTarget({ id: user.id, linked: Boolean(user.telegramId) }) });
     if (destructive.length && out.length) destructive[0].separatorBefore = true;
@@ -277,7 +282,10 @@
 <OnlineUsersPanel />
 
 <section class="people-section mb-7 max-mid:mb-4.5">
-  <div class="people-title mb-2.5 flex items-center justify-end max-mid:mb-2 max-mid:gap-2">
+  <div class="people-title mb-2.5 flex flex-wrap items-center justify-end gap-2 max-mid:mb-2">
+    {#if users.some(user => user.status === 'rejected' && !user.musicianName)}
+      <Toggle variant="outline" pressed={$showArchived} onPressedChange={ps().setShowArchived}>{$t.admin.showArchived}</Toggle>
+    {/if}
     <Button class="add-musician px-3 text-small font-semibold max-mid:px-2 max-mid:text-tiny" onclick={() => ps().startStandalone()}>{$t.musicians.addBtn}</Button>
   </div>
 
@@ -289,7 +297,7 @@
     </Card>
   {/if}
 
-  {#if users.length === 0}
+  {#if orderedUsers.length === 0}
     <Empty.Root class="border">
       <Empty.Header><Empty.Description>{$t.admin.empty}</Empty.Description></Empty.Header>
     </Empty.Root>
@@ -327,20 +335,30 @@
 />
 
 {#snippet personCell(user: User)}
-                <div class="flex min-w-0 items-center gap-2.25 max-mid:gap-1.75">
-                  {#if $canDrag && user.musicianName}<span class="drag-handle cursor-grab select-none text-muted-foreground opacity-55" title={$t.admin.dragToReorder}>⠿</span>{/if}
-                  {#if user.photoUrl}<img class="avatar size-9 shrink-0 rounded-full max-mid:size-8" src={user.photoUrl} alt="" />{/if}
-                  <div class="identity-text flex min-w-0 flex-col items-start gap-0.5 max-mid:gap-0">
-                    <span class="name text-body-lg font-semibold wrap-anywhere max-mid:text-small">{displayName(user)}</span>
-                    {#if !user.telegramId}<span class="hint text-small text-muted-foreground">{$t.admin.noTelegramAccess}</span>{/if}
-                    {#if user.username}<span class="hint text-small text-muted-foreground max-mid:text-tiny max-mid:leading-[1.1]">@{user.username}</span>{/if}
-                    {#if user.isAdmin}
-                      <Badge variant="secondary" class="badge admin-badge bg-primary px-1.5 text-micro font-bold uppercase text-primary-foreground-ink max-mid:px-1.25 max-mid:text-micro">{$t.admin.adminBadge}</Badge>
-                    {:else if user.telegramId}
-                      <Badge variant="secondary" class="badge status px-1.5 text-micro font-bold uppercase max-mid:px-1.25 max-mid:text-micro {user.status === 'pending' ? 'pending bg-warning-soft text-warning-ink' : user.status === 'rejected' ? 'rejected bg-danger-soft text-danger-ink' : 'bg-success-soft text-success-ink'}">{statusLabel(user)}</Badge>
-                    {/if}
-                  </div>
-                </div>
+  <div class="flex min-w-0 items-center gap-2">
+    {#if $canDrag}
+      <span class="w-4 shrink-0 select-none text-muted-foreground" class:cursor-grab={!!user.musicianName} title={user.musicianName ? $t.admin.dragToReorder : undefined}>{user.musicianName ? '⠿' : ''}</span>
+    {/if}
+    {#if hasAvatars}
+      <span class="size-8 shrink-0">
+        {#if user.photoUrl}<img class="size-full rounded-full" src={user.photoUrl} alt="" />{/if}
+      </span>
+    {/if}
+    <div class="flex min-w-0 items-baseline gap-2 overflow-hidden whitespace-nowrap">
+      <span class="max-w-full shrink-0 truncate text-body-lg font-semibold max-mid:text-small" title={displayName(user)}>{displayName(user)}</span>
+      {#if user.username}<span class="min-w-0 truncate text-small text-muted-foreground" title="@{user.username}">@{user.username}</span>{/if}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet statusCell(user: User)}
+  {#if user.isAdmin}
+    <Badge variant="secondary" class="bg-primary px-1.5 text-micro font-bold uppercase text-primary-foreground-ink">{$t.admin.adminBadge}</Badge>
+  {:else if user.telegramId}
+    <Badge variant="secondary" class="px-1.5 text-micro font-bold uppercase {user.status === 'pending' ? 'bg-warning-soft text-warning-ink' : user.status === 'rejected' ? 'bg-danger-soft text-danger-ink' : 'bg-success-soft text-success-ink'}">{statusLabel(user)}</Badge>
+  {:else}
+    <span class="whitespace-nowrap text-small text-muted-foreground max-mid:text-tiny">{$t.admin.noTelegramAccess}</span>
+  {/if}
 {/snippet}
 
 {#snippet roleCell(user: User)}
