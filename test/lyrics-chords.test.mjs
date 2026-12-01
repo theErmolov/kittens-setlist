@@ -27,3 +27,11 @@ test('hiding chords preserves lyrics, section headings, and blank separators', (
   assert.deepEqual(withoutChords(['Am I dreaming', 'Куплет 2:', '']), ['Am I dreaming', 'Куплет 2:', '']);
   assert.deepEqual(withoutChords(['Am C', 'G']), []);
 });
+
+test('chords joined with slash or plus are recognized in full', () => {
+  for (const chord of ['Gm/Am', 'Gm+Am']) {
+    const line = `Dm        Gm        ${chord}        Dm`;
+    assert.equal(isChordLine(line), true);
+    assert.deepEqual(line.match(new RegExp(CHORD_FIND_SRC, 'g')), ['Dm', 'Gm', chord, 'Dm']);
+  }
+});

@@ -67,9 +67,11 @@
 
   function transposeChord(chord: string, n: number): string {
     if (n === 0) return chord;
-    const slash = chord.lastIndexOf('/');
-    if (slash > 0) {
-      return transposeChord(chord.slice(0, slash), n) + '/' + transposeRoot(chord.slice(slash + 1), n);
+    const separator = chord.search(/[+/]/);
+    if (separator > 0) {
+      return transposeChord(chord.slice(0, separator), n)
+        + chord[separator]
+        + transposeChord(chord.slice(separator + 1), n);
     }
     const m = chord.match(/^([A-G][b#]?)(.*)/);
     if (!m) return chord;
@@ -116,10 +118,10 @@
   let rawLines = $derived((note ?? song.lyrics ?? '').split('\n'));
 
   let transposedLines = $derived(
-    rawLines.map(l => isChordLine(l) ? transposeChordLine(l, $transpose) : l)
+    note !== undefined ? rawLines : rawLines.map(l => isChordLine(l) ? transposeChordLine(l, $transpose) : l)
   );
 
-  let displayLines = $derived($hideChords ? withoutChords(rawLines) : transposedLines);
+  let displayLines = $derived(note === undefined && $hideChords ? withoutChords(rawLines) : transposedLines);
 
   let originalKey = $derived.by((): string => {
     if (note !== undefined) return '';
@@ -177,11 +179,11 @@
     while (i < lines.length) {
       const cur = lines[i];
       const next = lines[i + 1];
-      if (isChordLine(cur) && next !== undefined && !isChordLine(next)) {
+      if (isChordLine(cur) && next !== undefined && next.trim() && !isChordLine(next)) {
         pairs.push({ chordLine: cur, lyricLine: next });
         i += 2;
       } else if (isChordLine(cur)) {
-        pairs.push({ chordLine: cur, lyricLine: '' });
+        pairs.push({ chordLine: cur, lyricLine: null });
         i++;
       } else {
         pairs.push({ chordLine: null, lyricLine: cur });
@@ -214,19 +216,21 @@
 
   function wrapPair(pair: LyricsPair, maxW: number, sizePx: number): LyricsPair[] {
     const cw = pair.chordLine ? measureLine(pair.chordLine, sizePx) : 0;
-    const lw = measureLine(pair.lyricLine, sizePx);
+    const lyric = pair.lyricLine ?? '';
+    const lw = measureLine(lyric, sizePx);
     if (cw <= maxW && lw <= maxW) return [pair];
 
     if (pair.chordLine && cw > maxW) {
       const p = findSplitPos(pair.chordLine, maxW, sizePx);
-      const q = findWordBoundary(pair.lyricLine, p);
+      if (p === 0) return [pair];
+      const q = findWordBoundary(lyric, p);
       const p1: LyricsPair = {
         chordLine: pair.chordLine.slice(0, p).trimEnd() || null,
-        lyricLine: pair.lyricLine.slice(0, q).trimEnd(),
+        lyricLine: pair.lyricLine?.slice(0, q).trimEnd() ?? null,
       };
       const p2: LyricsPair = {
         chordLine: pair.chordLine.slice(p).trimStart() || null,
-        lyricLine: pair.lyricLine.slice(q).trimStart(),
+        lyricLine: pair.lyricLine?.slice(q).trimStart() ?? null,
       };
       const result: LyricsPair[] = [];
       if (p1.chordLine || p1.lyricLine) result.push(p1);
@@ -235,11 +239,11 @@
     }
 
     // Lyric-only overflow — wrap at word boundary
-    const p = findSplitPos(pair.lyricLine, maxW, sizePx);
-    const q = findWordBoundary(pair.lyricLine, p);
-    if (!q || q >= pair.lyricLine.length) return [pair];
-    const p1: LyricsPair = { chordLine: pair.chordLine, lyricLine: pair.lyricLine.slice(0, q).trimEnd() };
-    const p2: LyricsPair = { chordLine: null, lyricLine: pair.lyricLine.slice(q).trimStart() };
+    const p = findSplitPos(lyric, maxW, sizePx);
+    const q = findWordBoundary(lyric, p);
+    if (!q || q >= lyric.length) return [pair];
+    const p1: LyricsPair = { chordLine: pair.chordLine, lyricLine: lyric.slice(0, q).trimEnd() };
+    const p2: LyricsPair = { chordLine: null, lyricLine: lyric.slice(q).trimStart() };
     return [p1, ...wrapPair(p2, maxW, sizePx)];
   }
 
@@ -460,7 +464,9 @@
                 {#if pair.chordLine !== null}
                   <span class="block min-h-[1.6em] font-bold whitespace-pre text-lyrics-chord">{pair.chordLine || ' '}</span>
                 {/if}
-                <span class="block min-h-[1.6em] whitespace-pre text-lyrics-text">{pair.lyricLine || ' '}</span>
+                {#if pair.lyricLine !== null}
+                  <span class="block min-h-[1.6em] whitespace-pre text-lyrics-text">{pair.lyricLine || ' '}</span>
+                {/if}
               </div>
             {/each}
           </div>

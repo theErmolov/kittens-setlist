@@ -1,7 +1,8 @@
-export const CHORD_TOKEN_RE = /^[A-G][b#]?(?:m(?:aj\d*)?|sus[24]?|aug|dim|\d+(?:add\d+)?)*(?:\/[A-G][b#]?)?$/;
+const CHORD_PART = /[A-G][b#]?(?:m(?:aj\d*)?|sus[24]?|aug|dim|\d+(?:add\d+)?)*/.source;
+const CHORD_SOURCE = `${CHORD_PART}(?:[+/]${CHORD_PART})?`;
+export const CHORD_TOKEN_RE = new RegExp(`^${CHORD_SOURCE}$`);
 const ANNOTATION_TOKEN_RE = /^(?:[{}\[\]()|]*[xх×]\d+[{}\[\]()|]*|[{}\[\]()|]+|[+-]\d+)$/iu;
 const SECTION_PREFIX_RE = /^\s*(?:Кода|Вступление|Припев|Куплет|Бридж|Проигрыш|Финал|Intro|Verse|Chorus|Bridge|Solo|Outro|Coda)(?:\s+\d+)?\s*:\s*/iu;
-const CHORD_SOURCE = /[A-G][b#]?(?:m(?:aj\d*)?|sus[24]?|aug|dim|\d+(?:add\d+)?)*(?:\/[A-G][b#]?)?/.source;
 // Boundaries prevent section labels such as Coda from being transposed as C.
 export const CHORD_FIND_SRC = `(?<![A-Za-z])${CHORD_SOURCE}(?![A-Za-z0-9#])`;
 

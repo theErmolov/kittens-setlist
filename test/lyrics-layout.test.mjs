@@ -31,3 +31,10 @@ test('blank lines, trailing verses and empty chord lines are preserved across pa
   assert.equal(columns.at(-1).at(-1).lyricLine, 'Last verse');
   assert.deepEqual(packLyricsColumns([], 10, 30), [[]]);
 });
+
+test('standalone chord rows take one line each', () => {
+  const pairs = [chord(null), chord(null), lyric(''), chord(null)];
+  const columns = packLyricsColumns(pairs, 10, 30);
+  assert.deepEqual(columns.map(column => column.length), [3, 1]);
+  assert.deepEqual(columns.flat(), pairs);
+});
