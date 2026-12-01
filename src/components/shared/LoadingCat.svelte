@@ -1,9 +1,12 @@
 <script lang="ts">
   import LogoCat from './LogoCat.svelte';
   import { lang } from '$lib/i18n';
+
+  /** Centred over the nearest positioned ancestor (a block that is loading) instead of the viewport (a whole page). */
+  let { inline = false }: { inline?: boolean } = $props();
 </script>
 
-<span class="loading-cat" role="status" aria-label={$lang === 'ru' ? 'Загрузка' : 'Loading'}>
+<span class="loading-cat" class:inline role="status" aria-label={$lang === 'ru' ? 'Загрузка' : 'Loading'}>
   <span class="spinner" aria-hidden="true"><LogoCat size={40} /></span>
 </span>
 
@@ -17,6 +20,7 @@
     display: flex;
     pointer-events: none;
   }
+  .loading-cat.inline { position: absolute; left: 50%; top: 50%; z-index: 1; }
   .spinner { display: block; animation: spin 1.5s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {

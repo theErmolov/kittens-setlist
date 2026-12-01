@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routedDialog } from '$lib/routedDialog.svelte';
   import AddSongsModal from '../AddSongsModal.svelte';
   import SongEditModal from '$components/backlog/SongEditModal.svelte';
   import LyricsOverlay from '$components/stage/LyricsOverlay.svelte';
@@ -21,6 +22,8 @@
   const noteViewEntryId = useStore(setlistEditorStore, s => s.noteViewEntryId);
   const noteViewEntry = $derived($noteViewEntryId ? data.entries.find(e => e.songId === $noteViewEntryId) ?? null : null);
   const lyricsViewEntry = $derived($lyricsViewEntryId ? data.entries.find(e => e.songId === $lyricsViewEntryId) ?? null : null);
+  // The edit dialog lives in the URL (`?song=<id>`).
+  routedDialog('song', { get: () => $editingEntryId, set: id => actions.patch({ editingEntryId: id }) });
   const editingEntry = $derived($editingEntryId ? data.entries.find(e => e.songId === $editingEntryId) ?? null : null);
 
   const addSongs = useAddSongs();
@@ -147,6 +150,7 @@
     personalOnly={!$canWrite}
     musicians={data.musicians}
     mode={editingEntry.setlistOnly ? 'setlist-only' : 'entry'}
+    routed
     onclose={() => actions.patch({ editingEntryId: null })}
     onsave={handleEntrySave}
     onremove={$canWrite && editingEntry.songId ? () => { handleRemove(editingEntry!.songId!); } : undefined}

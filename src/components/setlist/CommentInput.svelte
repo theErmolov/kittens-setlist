@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Textarea } from '$components/ui/textarea';
   import { t } from '$lib/i18n';
   import { splitLinks } from '$lib/linkify';
@@ -17,7 +18,7 @@
     class?: string;
   } = $props();
 
-  const draft = createCommentDraftStore(initial);
+  const draft = createCommentDraftStore(untrack(() => initial)) // the draft starts from the saved value;
   const value = useStore(draft, s => s.value);
   const focused = useStore(draft, s => s.focused);
   // Unfocused comments that contain a URL show it as a clickable «domain.tld» link; clicking elsewhere on the line edits.

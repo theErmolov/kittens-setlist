@@ -2,7 +2,6 @@
   import { browser } from '$app/environment';
   import VibeBadge from '$components/shared/VibeBadge.svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
-  import LoadingCat from '$components/shared/LoadingCat.svelte';
   import PageControlsDivider from '$components/shared/PageControlsDivider.svelte';
   import PageControls from '$components/shared/PageControls.svelte';
   import * as NavigationMenu from '$components/ui/navigation-menu';
@@ -15,7 +14,6 @@
   import * as Empty from '$components/ui/empty';
   import IconButton from '$components/shared/IconButton.svelte';
   import { base } from '$app/paths';
-  import type { Setlist } from '$lib/types';
   import ConfirmDialog from '$components/shared/ConfirmDialog.svelte';
   import { createQuery } from '@tanstack/svelte-query';
   import { goto } from '$app/navigation';
@@ -45,8 +43,6 @@
   const deleteId = useStore(setlistListStore, s => s.deleteId);
   const { setShowNew, setField, resetForm, setDeleteId } = setlistListStore.getState();
 
-  const songCount = (sl: Setlist) => sl.entries.filter(e => e.songId).length;
-  const totalMinutes = (sl: Setlist) => sl.entries.reduce((n, e) => n + (e.breakMinutes ?? (e.songId ? (e.song?.lengthMinutes ?? 5) : 0)), 0);
   // Default order: date, newest first; undated last.
   const today = localDate();
   // Hover link between list items and calendar days: the hovered item's date or the hovered day's date.
@@ -138,9 +134,7 @@
 <div class="w-full px-3 pt-3 pb-4 max-mid:px-2.5 max-mid:pb-[calc(68px+env(safe-area-inset-bottom))]">
 
 
-  {#if !browser || setlistsQ.isPending}
-    <LoadingCat />
-  {:else if (setlistsQ.data ?? []).length === 0}
+  {#if browser && !setlistsQ.isPending && (setlistsQ.data ?? []).length === 0}
     <Empty.Root class="border py-15">
       <Empty.Header>
         <Empty.Title class="text-base font-normal text-muted-foreground">{$t.setlists.empty}</Empty.Title>
@@ -155,6 +149,9 @@
     <div class="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] items-start gap-6 max-mid:grid-cols-1 max-mid:gap-4">
     <PlanCalendar />
     <section class="min-w-0" aria-live="polite">
+    {#if !browser || setlistsQ.isPending}
+      <!-- the calendar shows the loader -->
+    {:else}
     {#if $selectedDate}<h2 class="mb-3 text-base font-bold">{formatDate($selectedDate, $lang)}</h2>{/if}
     {#if sorted.length === 0}
       <Empty.Root class="border py-6">
@@ -186,7 +183,7 @@
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground max-mid:flex-col max-mid:items-start">
                 {#if dateTime}<span>{dateTime}</span>{/if}
                 <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span>{$t.setlists.songs(songCount(sl))} ({formatDuration(totalMinutes(sl), $lang)})</span>
+                  <span>{$t.setlists.songs(sl.songCount)} ({formatDuration(sl.totalMinutes, $lang)})</span>
                 </span>
               </div>
             </div>
@@ -202,6 +199,7 @@
         </li>
       {/each}
     </ul>
+    {/if}
     </section>
     </div>
   {/if}

@@ -62,6 +62,11 @@ export interface Setlist {
   subsets?: SetlistSubset[];
 }
 
+/** A `GET /setlists` list item: the setlist without its entries (which hold full song copies); `getSetlist(id)` returns those. */
+/** A setlist's own fields (a `Setlist` or a `SetlistSummary`): all that date/name logic needs. */
+export type SetlistMeta = Omit<Setlist, 'entries' | 'subsets'>;
+export type SetlistSummary = SetlistMeta & { songIds: string[]; songCount: number; totalMinutes: number };
+
 export interface AuditLogEntry {
   sk: string;
   timestamp: string;

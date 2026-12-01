@@ -1,5 +1,5 @@
 import { isoDate } from './utils.ts';
-import type { Rehearsal, RehearsalSong, Setlist, Song, LearningStage } from './types';
+import type { Rehearsal, RehearsalSong, Setlist, SetlistMeta, Song, LearningStage } from './types';
 
 export const rehearsalSongKey = (song: Pick<RehearsalSong, 'songId' | 'sourceSetlistId'>): string =>
   JSON.stringify([song.sourceSetlistId ?? '', song.songId]);
@@ -35,18 +35,18 @@ export function calendarDays(month: Date): Date[] {
 }
 
 /** Date-only events remain candidates throughout their day. */
-function eventTime(setlist: Setlist): string {
+function eventTime(setlist: SetlistMeta): string {
   return `${setlist.date}T${setlist.startTime || '23:59'}`;
 }
 
-export function closestUpcomingSetlist(setlists: Setlist[], date: string, time: string): Setlist | undefined {
+export function closestUpcomingSetlist<T extends SetlistMeta>(setlists: T[], date: string, time: string): T | undefined {
   const from = `${date}T${time}`;
   return setlists.filter(s => s.date && eventTime(s) >= from)
     .sort((a, b) => eventTime(a).localeCompare(eventTime(b)) || a.name.localeCompare(b.name))[0];
 }
 
 /** Today's and future events, furthest future first; undated setlists last. */
-export function upcomingSetlists(setlists: Setlist[], today = localDate()): Setlist[] {
+export function upcomingSetlists<T extends SetlistMeta>(setlists: T[], today = localDate()): T[] {
   return setlists.filter(s => !s.date || s.date >= today).sort((a, b) => {
     if (!a.date && !b.date) return a.name.localeCompare(b.name);
     if (!a.date) return 1;

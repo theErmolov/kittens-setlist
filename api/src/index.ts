@@ -12,9 +12,10 @@ import { presenceHandler } from './handlers/presence.js';
 import { onlinePresenceHandler } from './handlers/online-presence.js';
 import { personalCommentsHandler } from './handlers/personal-comments.js';
 import { err } from './lib/response.js';
+import { compressResponse } from './lib/compress.js';
 import type { User } from './lib/types.js';
 
-export const handler = async (event: APIGatewayProxyEventV2) => {
+const route = async (event: APIGatewayProxyEventV2) => {
   // API Gateway HTTP API prepends the stage name to rawPath (e.g. /prod/songs).
   // Strip it so handlers can match on plain /songs, /setlists, /musicians.
   const stage = event.requestContext.stage ?? '';
@@ -84,3 +85,5 @@ export const handler = async (event: APIGatewayProxyEventV2) => {
 
   return { statusCode: 404, body: 'Not found' };
 };
+
+export const handler = async (event: APIGatewayProxyEventV2) => compressResponse(await route(event), event);

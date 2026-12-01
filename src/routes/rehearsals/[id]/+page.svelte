@@ -20,7 +20,7 @@
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
   import LoadingCat from '$components/shared/LoadingCat.svelte';
-  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
+  import { createQueries, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { page } from '$app/state';
   import { base } from '$app/paths';
   import { goto } from '$app/navigation';
@@ -30,7 +30,7 @@
   import { rehearsalReadiness, rehearsalSongKey, localDate, rehearsalCoverage } from '$lib/rehearsals';
   import { formatDate, orderMusicianNames } from '$lib/utils';
   import type { Rehearsal, RehearsalDraft, RehearsalSong, LearningStage } from '$lib/types';
-  import { keys, rehearsalQuery, setlistsQuery, songsQuery, musiciansQuery } from '$lib/query/queries';
+  import { keys, rehearsalQuery, setlistQuery, setlistsQuery, songsQuery, musiciansQuery } from '$lib/query/queries';
   import { useCreateRehearsal, useUpdateRehearsal, useDeleteRehearsal, useUpdateRehearsalProgress } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
   import { rehearsalDetailStore as detail } from '$lib/store/rehearsals';
@@ -51,6 +51,10 @@
   const createMut = useCreateRehearsal(), updateMut = useUpdateRehearsal(), deleteMut = useDeleteRehearsal(), progressMut = useUpdateRehearsalProgress();
   const rehearsal = $derived<Rehearsal | null>(rehearsalQ.data ?? null);
   const setlists = $derived(setlistsQ.data ?? []), catalog = $derived(songsQ.data ?? []), musicians = $derived(musiciansQ.data ?? []);
+  // The entries of the setlists the songs came from (the list only holds summaries): their personal notes and the «edit in setlist» action.
+  const sourceIds = $derived([...new Set((rehearsal?.songs ?? []).flatMap(s => (s.sourceSetlistId ? [s.sourceSetlistId] : [])))]);
+  const sourceQs = createQueries(() => ({ queries: sourceIds.map(sourceId => ({ ...setlistQuery(sourceId), enabled })) }));
+  const sourceSetlist = (sourceId: string) => sourceQs.map(q => q.data).find(sl => sl?.id === sourceId);
   const queries = [rehearsalQ, setlistsQ, songsQ, musiciansQ];
   const loading = $derived(queries.some(q => q.isPending));
   const loadFailed = $derived(!loading && queries.some(q => q.isError));
@@ -97,7 +101,7 @@
   // setlist entry (or the backlog song), which both come back already personalised.
   function personalNote(item: RehearsalSong): string | undefined {
     const fromSetlist = item.sourceSetlistId
-      ? setlists.find(sl => sl.id === item.sourceSetlistId)?.entries.find(e => e.songId === item.songId)?.personalComment
+      ? sourceSetlist(item.sourceSetlistId)?.entries.find(e => e.songId === item.songId)?.personalComment
       : undefined;
     return fromSetlist ?? catalog.find(song => song.id === item.songId)?.personalComment;
   }
@@ -284,7 +288,7 @@
     if (!item || !rehearsal) return;
     const key = rehearsalSongKey(item);
     await persist({ songs: rehearsal.songs.map(s => (rehearsalSongKey(s) === key ? { ...s, song: updated } : s)) }).catch(() => {});
-    const source = item.sourceSetlistId ? setlists.find(sl => sl.id === item.sourceSetlistId) : undefined;
+    const source = item.sourceSetlistId ? sourceSetlist(item.sourceSetlistId) : undefined;
     const entry = source?.entries.find(e => e.songId === item.songId);
     try {
       if (source && entry) await updateEntrySong.mutateAsync({ setlistId: source.id, order: entry.order, song: updated });

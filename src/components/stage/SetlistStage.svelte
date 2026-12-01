@@ -1,7 +1,7 @@
 <script lang="ts">
   import { currentUser } from '$lib/auth';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { createQuery } from '@tanstack/svelte-query';
   import type { Song, Category, SetlistEntry } from '$lib/types';
   import { Button } from '$components/ui/button';
@@ -30,7 +30,7 @@
   let { setlistId }: { setlistId: string } = $props();
 
   stageStore.getState().reset();
-  stageStore.getState().setSetlistId(setlistId);
+  stageStore.getState().setSetlistId(untrack(() => setlistId)); // the effect below follows later changes
   $effect(() => { stageStore.getState().setSetlistId(setlistId); });
 
   const canMark = stageCanMark;
@@ -246,16 +246,19 @@
   } : null}
 >
   {#snippet title()}
-    <span class="shrink-0 text-lead font-bold">{setlist.name}</span>
-    <!-- The setlist comment sits to the right of the title (no label); links show as «domain.tld». -->
-    <span class="min-w-0 flex-1 truncate text-body-lg text-muted-foreground" title={localComment}><LinkifiedText text={localComment} /></span>
+    <!-- Small screens: the name and the comment flow as one text of at most 3 lines (…), next to the clock, which stays in the top right corner. -->
+    <span class="min-w-0 flex-1 max-mid:basis-0 max-mid:line-clamp-3 max-mid:break-words min-mid:flex min-mid:items-baseline min-mid:gap-x-2">
+      <span class="text-lead font-bold min-mid:shrink-0">{setlist.name}</span>
+      <!-- The setlist comment sits to the right of the title (no label); links show as «domain.tld». -->
+      <span class="text-body-lg text-muted-foreground max-mid:ml-1 min-mid:min-w-0 min-mid:flex-1 min-mid:truncate" title={localComment}><LinkifiedText text={localComment} /></span>
+    </span>
   {/snippet}
 
   {#snippet meta()}
     {#if timingInfo()}
-      <span class="mx-0.5 text-body text-muted-foreground">·</span>
+      <span class="mx-0.5 text-body text-muted-foreground max-mid:hidden">·</span>
       <!-- Clock with the schedule delta right below it (like the gap in Formula 1 timing). -->
-      <span class="flex shrink-0 flex-col items-end gap-0.5">
+      <span class="flex shrink-0 flex-col items-end gap-0.5 max-mid:self-start">
         <span class="font-semibold tabular-nums">{#key clockEmoji($now)}<span aria-hidden="true">{clockEmoji($now)}</span>{/key} {timingInfo()!.currentTime}</span>
         {#if timingInfo()!.pace !== undefined}
           {@const pace = timingInfo()!.pace!}

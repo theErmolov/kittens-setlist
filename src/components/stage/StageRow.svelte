@@ -82,9 +82,9 @@
 </script>
 
 {#snippet songHeading()}
-  <Item.Title class={cn('line-clamp-none w-auto text-base leading-snug font-bold min-mid:text-[1.8rem] min-mid:leading-compact', played && 'line-through decoration-2')}>{song.title}</Item.Title>
+  <Item.Title class={cn('line-clamp-none w-auto max-mid:mr-1 max-mid:inline text-base leading-snug font-bold min-mid:text-[1.8rem] min-mid:leading-compact', played && 'line-through decoration-2')}>{song.title}</Item.Title>
   <div class="contents min-mid:flex min-mid:items-center min-mid:gap-2">
-    <Item.Description class={cn("line-clamp-none text-body before:mr-0.5 before:content-['·'] min-mid:text-body", played && 'line-through decoration-2')}>{song.artist}</Item.Description>
+    <Item.Description class={cn("line-clamp-none max-mid:inline text-body before:mr-0.5 before:content-['·'] min-mid:text-body", played && 'line-through decoration-2')}>{song.artist}</Item.Description>
   </div>
 {/snippet}
 
@@ -148,12 +148,12 @@
       {/if}
     </Item.Content>
   {/if}
-  <Item.Content class={cn("col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:hidden")}>
+  <Item.Content class={cn("col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 max-mid:line-clamp-3 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:hidden")}>
     {@render songHeading()}
   </Item.Content>
 
-  <!-- start time (mobile) -->
-  <Item.Actions class="col-start-3 row-start-1 py-1 pr-1.5 pl-1 min-mid:hidden">
+  <!-- start time (mobile): always in the top right corner, whatever the height of the title -->
+  <Item.Actions class="col-start-3 row-start-1 items-start self-start py-1 pr-1.5 pl-1 min-mid:hidden">
     {#if startTime}<span class="text-small font-semibold whitespace-nowrap text-primary-ink">{startTime}</span>{/if}
   </Item.Actions>
 

@@ -3,7 +3,7 @@
  * To swap the backend, only this file needs to change.
  */
 import { PUBLIC_API_URL } from '$env/static/public';
-import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, PresenceEntry } from '$lib/types';
+import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, PresenceEntry } from '$lib/types';
 import { getToken } from '$lib/auth';
 import { ApiError } from '$lib/apiError';
 export { ApiError, isAuthError } from '$lib/apiError';
@@ -71,7 +71,7 @@ export async function deleteSong(id: string): Promise<void> {
 
 // ─── Setlists ─────────────────────────────────────────────────────────────────
 
-export async function getSetlists(): Promise<Setlist[]> {
+export async function getSetlists(): Promise<SetlistSummary[]> {
   return req('/setlists');
 }
 

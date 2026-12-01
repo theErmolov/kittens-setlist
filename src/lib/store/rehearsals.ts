@@ -3,7 +3,7 @@
  * detail page (modals, drag, notes, busy/error) and the plan form drafts.
  */
 import { createStore } from 'zustand/vanilla';
-import type { RehearsalDraft, RehearsalSong, Setlist, Song } from '$lib/types';
+import type { RehearsalDraft, RehearsalSong, SetlistMeta, Song } from '$lib/types';
 import { closestUpcomingSetlist, localDate, plannedRehearsalAttendees, upcomingSetlists } from '$lib/rehearsals';
 
 /* ---------- list page ---------- (the calendar's selected day and month live in the shared `calendarStore`) */
@@ -94,7 +94,7 @@ interface FormState {
   search: string;
   guest: string;
   guests: string[];
-  init: (seed: Partial<RehearsalDraft>, setlists: Setlist[]) => void;
+  init: (seed: Partial<RehearsalDraft>, setlists: SetlistMeta[]) => void;
   patch: (p: Partial<Omit<FormState, 'init' | 'patch' | 'toggle' | 'addGuest' | 'chooseMusicians' | 'toggleAttendee'>>) => void;
   toggle: (item: RehearsalSong) => void;
   toggleAttendee: (name: string) => void;

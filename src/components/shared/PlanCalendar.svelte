@@ -9,7 +9,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import type { Rehearsal, Setlist } from '$lib/types';
+  import type { Rehearsal, SetlistMeta } from '$lib/types';
   import { lang, t } from '$lib/i18n';
   import { rehearsalText as rt } from '$lib/rehearsalI18n';
   import { canAccessRehearsals } from '$lib/auth';
@@ -20,10 +20,11 @@
   import { cn, formatDate } from '$lib/utils';
   import { isPastRehearsal, timeChip } from '$components/rehearsals/classes';
   import EventCalendar from './EventCalendar.svelte';
+  import LoadingCat from './LoadingCat.svelte';
   import IconButton from './IconButton.svelte';
   import ButtonRow from './ButtonRow.svelte';
 
-  type Item = { kind: 'setlist'; setlist: Setlist } | { kind: 'rehearsal'; rehearsal: Rehearsal };
+  type Item = { kind: 'setlist'; setlist: SetlistMeta } | { kind: 'rehearsal'; rehearsal: Rehearsal };
 
   const setlistsQ = createQuery(() => setlistsQuery());
   const rehearsalsQ = createQuery(() => ({ ...rehearsalsQuery(), enabled: $canAccessRehearsals }));
@@ -31,6 +32,8 @@
   const month = useStore(calendarStore, s => s.month);
   const { selectDay, clearDay, goToday, setMonth } = calendarStore.getState();
 
+  // Until both lists are in, the calendar is dimmed and inert, with the cat spinning over it.
+  const loading = $derived(setlistsQ.isPending || ($canAccessRehearsals && rehearsalsQ.isPending));
   const emojiOf = $derived(setlistEmojis(setlistsQ.data ?? []));
   const items = $derived.by(() => {
     const byDate: Record<string, Item[]> = {};
@@ -58,6 +61,8 @@
     day.length ? `${formatDate(iso, $lang)} · ${day.map(i => (i.kind === 'setlist' ? i.setlist.name : `${$rt.title}: ${i.rehearsal.startTime}`)).join(', ')}` : formatDate(iso, $lang);
 </script>
 
+<div class="relative" aria-busy={loading}>
+<div class={cn('transition-opacity', loading && 'pointer-events-none opacity-50 select-none')} inert={loading}>
 <EventCalendar
   {items}
   selected={$selectedDate}
@@ -100,3 +105,6 @@
     {/if}
   {/snippet}
 </EventCalendar>
+</div>
+{#if loading}<LoadingCat inline />{/if}
+</div>

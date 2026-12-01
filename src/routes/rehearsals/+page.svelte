@@ -1,7 +1,6 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import ReminderPreferences from '$components/shared/ReminderPreferences.svelte';
-  import LoadingCat from '$components/shared/LoadingCat.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -88,14 +87,15 @@
 </div>
 {/if}
 <div class="w-full px-3 pt-3 pb-4 max-mid:px-2.5 max-mid:pb-[calc(68px+env(safe-area-inset-bottom))]">
-  {#if loading}<LoadingCat />
-  {:else if error}
+  {#if error && !loading}
     <Alert variant="destructive" class="flex items-center justify-between gap-3"><AlertDescription>{error}</AlertDescription><Button variant="outline" size="sm" onclick={load}>{$rt.retry}</Button></Alert>
   {:else}
     <div class="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] items-start gap-6 max-mid:grid-cols-1 max-mid:gap-4">
       <PlanCalendar />
       <section class="min-w-0" aria-live="polite">
-        {#if $selectedDate}
+        {#if loading}
+          <!-- the calendar shows the loader -->
+        {:else if $selectedDate}
           <h2 class="mb-3 text-base font-bold">{formatDate($selectedDate, $lang)}</h2>
           {#if daySessions.length}<RehearsalList rehearsals={daySessions} />
           {:else}<Empty class="border"><EmptyHeader><EmptyTitle class="text-body-lg font-normal text-muted-foreground">{$rt.noSessions}</EmptyTitle></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onclick={plan}>{$rt.new}</Button></EmptyContent></Empty>{/if}

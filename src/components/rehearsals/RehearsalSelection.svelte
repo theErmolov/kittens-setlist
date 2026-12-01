@@ -19,17 +19,18 @@
   import type { RehearsalSong } from '$lib/types';
   import { rehearsalText as rt } from '$lib/rehearsalI18n';
   import { rehearsalReadiness, rehearsalSongKey, rehearsalCoverage, compareRehearsalSongs } from '$lib/rehearsals';
-  import { musiciansQuery, setlistsQuery, songsQuery } from '$lib/query/queries';
+  import { musiciansQuery, setlistQuery, songsQuery } from '$lib/query/queries';
   import { useStore } from '$lib/store/bridge';
   import { rehearsalFormStore as form, selectAttendees, sameList } from '$lib/store/rehearsals';
   let { details }: { details: Snippet } = $props();
-  const setlistsQ = createQuery(() => setlistsQuery());
   const songsQ = createQuery(() => songsQuery());
   const musiciansQ = createQuery(() => musiciansQuery());
   const catalog = $derived(songsQ.data ?? []);
   const musicians = $derived(musiciansQ.data ?? []);
   const { patch, toggle, toggleAttendee, chooseMusicians, addGuest } = form.getState();
   const setlistId = useStore(form, s => s.setlistId);
+  // The chosen setlist's entries come from its own query (the setlist list holds summaries only).
+  const setlistQ = createQuery(() => ({ ...setlistQuery($setlistId), enabled: !!$setlistId }));
   const selected = useStore(form, s => s.songs);
   const attendanceOverrides = useStore(form, s => s.attendanceOverrides);
   const attendees = useStore(form, selectAttendees, sameList);
@@ -38,7 +39,7 @@
   const search = useStore(form, s => s.search);
   const guest = useStore(form, s => s.guest);
   const guests = useStore(form, s => s.guests);
-  const setlist = $derived((setlistsQ.data ?? []).find(s => s.id === $setlistId));
+  const setlist = $derived($setlistId ? setlistQ.data : undefined);
   const candidates = $derived($source === 'selected' ? $selected : $source === 'setlist' && setlist
     ? [...setlist.entries].sort((a,b) => a.order - b.order).filter(e => e.song && e.songId).map(e => ({ songId: e.songId!, sourceSetlistId: setlist.id, song: { ...e.song!, progress: { ...(e.progress ?? {}), ...(e.song!.progress ?? {}), ...(!e.setlistOnly ? catalog.find(s => s.id === e.songId)?.progress ?? {} : {}) } } }))
     : catalog.filter(s => !s.archived).map(song => ({ songId: song.id, song })));

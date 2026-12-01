@@ -1,14 +1,16 @@
 /// <reference lib="webworker" />
 /// <reference types="@sveltejs/kit" />
-import { base, build, files, version } from '$service-worker';
+import { build, files, version } from '$service-worker';
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
+// What the build's `$service-worker` `base` is (the dev module does not export it): the folder this script is served from.
+const base = location.pathname.split('/').slice(0, -1).join('/');
 const CACHE_NAME = `cache-${version}`;
 
 const ASSETS = [
 	...build, // the app itself
 	...files,  // everything in `static`
-	`${base}/200.html` // SvelteKit SPA fallback shell
+	...(import.meta.env.DEV ? [] : [`${base}/200.html`]) // SvelteKit SPA fallback shell (only exists in the built site)
 ];
 
 worker.addEventListener('install', (event) => {

@@ -33,4 +33,5 @@ api/dist/
 # IDE
 .idea/
 
-src/lib/dev/mock-data.json
+api/dev/mock-data.json
+api/.dev-data/
