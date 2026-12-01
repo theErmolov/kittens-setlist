@@ -1,6 +1,6 @@
 <script lang="ts">
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
-  import Note from '$components/shared/Note.svelte';
+  import IconButton from '$components/shared/IconButton.svelte';
   import type { Song, SetlistEntry } from '$lib/types';
   import { t } from '$lib/i18n';
   import { createQuery } from '@tanstack/svelte-query';
@@ -35,6 +35,7 @@
     markMut.mark({ kind: 'song', songId: entry.songId });
   }
   function onlyricsclick() { stageStore.getState().setLyricsSong(entry.songId ?? null); }
+  function onnoteclick() { stageStore.getState().setNoteSong(entry.songId ?? null); }
 
   let permanentNames = $derived(new Set(musicians.map(m => m.name)));
 
@@ -61,11 +62,15 @@
   interactive={$canMark}
   onclick={ontoggle}
   onlyrics={onlyricsclick}
+  actions={entry.personalComment ? noteButton : undefined}
   cells={rosterCells}
-  hasComment={!!(entry.comment || entry.personalComment)}
+  hasComment={!!entry.comment}
 >
   {#snippet comment()}
     {#if entry.comment}<div><LinkifiedText text={entry.comment} /></div>{/if}
-    <Note value={entry.personalComment} label={$t.common.personalComment} icon="🤫" />
   {/snippet}
 </StageRow>
+
+{#snippet noteButton()}
+  <IconButton class="no-tint h-auto min-h-10 w-full rounded-none min-mid:w-16 min-mid:text-glyph" variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); onnoteclick(); }} />
+{/snippet}

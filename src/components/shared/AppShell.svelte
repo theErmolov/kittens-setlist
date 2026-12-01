@@ -16,6 +16,7 @@
   import RowActions from '$components/shared/RowActions.svelte';
   import { Alert } from '$components/ui/alert';
   import { lang, t } from '$lib/i18n';
+  import { suppressNativeTitles } from '$lib/nativeTitles';
   import { currentUser, authLoading, canAccessRehearsals, initAuth, setCachedNavFlags } from '$lib/auth';
   import { usersQuery } from '$lib/query/queries';
   import { presenceIndicator } from '$lib/presence';
@@ -49,8 +50,9 @@
       }
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    const stopTitles = suppressNativeTitles();
     void initAuth();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); stopTitles(); };
   });
 
   // Normalize the pathname for active navigation checks.

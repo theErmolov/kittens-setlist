@@ -18,6 +18,8 @@
   const showSetlistOnlyModal = useStore(setlistEditorStore, s => s.showSetlistOnlyModal);
   const lyricsViewEntryId = useStore(setlistEditorStore, s => s.lyricsViewEntryId);
   const editingEntryId = useStore(setlistEditorStore, s => s.editingEntryId);
+  const noteViewEntryId = useStore(setlistEditorStore, s => s.noteViewEntryId);
+  const noteViewEntry = $derived($noteViewEntryId ? data.entries.find(e => e.songId === $noteViewEntryId) ?? null : null);
   const lyricsViewEntry = $derived($lyricsViewEntryId ? data.entries.find(e => e.songId === $lyricsViewEntryId) ?? null : null);
   const editingEntry = $derived($editingEntryId ? data.entries.find(e => e.songId === $editingEntryId) ?? null : null);
 
@@ -128,6 +130,14 @@
     onsavetranspose={lyricsViewEntry.setlistOnly
       ? (song) => saveSetlistOnlyTranspose(lyricsViewEntry!, song)
       : undefined}
+  />
+{/if}
+
+{#if noteViewEntry?.song}
+  <LyricsOverlay
+    song={noteViewEntry.song}
+    note={noteViewEntry.personalComment ?? ''}
+    onclose={() => actions.patch({ noteViewEntryId: null })}
   />
 {/if}
 

@@ -15,8 +15,10 @@
   import * as Dialog from '$components/ui/dialog';
   import * as DropdownMenu from '$components/ui/dropdown-menu';
 
-  let { song, onclose, onsongupdate, onsavetranspose }: {
+  let { song, note, onclose, onsongupdate, onsavetranspose }: {
     song: Song;
+    /** Shows this private comment instead of the song text (no chords, transposing or saving). */
+    note?: string;
     onclose: () => void;
     onsongupdate?: (song: Song) => void;
     onsavetranspose?: (song: Song) => Promise<Song>;
@@ -111,7 +113,7 @@
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
-  let rawLines = $derived((song.lyrics ?? '').split('\n'));
+  let rawLines = $derived((note ?? song.lyrics ?? '').split('\n'));
 
   let transposedLines = $derived(
     rawLines.map(l => isChordLine(l) ? transposeChordLine(l, $transpose) : l)
@@ -120,6 +122,7 @@
   let displayLines = $derived($hideChords ? withoutChords(rawLines) : transposedLines);
 
   let originalKey = $derived.by((): string => {
+    if (note !== undefined) return '';
     for (const line of rawLines) {
       if (isChordLine(line)) {
         return firstChord(line);
@@ -388,7 +391,7 @@
       <IconButton icon="✕" label={$t.common.close} onclick={onclose} />
       <div class="flex min-w-0 flex-1 items-baseline gap-2">
         <Dialog.Title class="truncate text-base font-bold">{song.title}</Dialog.Title>
-        <Dialog.Description class="truncate text-body text-muted-foreground">{song.artist}</Dialog.Description>
+        <Dialog.Description class="truncate text-body text-muted-foreground">{note !== undefined ? `🤫 ${$t.common.personalComment}` : song.artist}</Dialog.Description>
       </div>
       {#if $hasPagination}
         <span class="shrink-0 whitespace-nowrap text-body text-muted-foreground">{$currentPage + 1} / {totalPages}</span>
@@ -418,9 +421,9 @@
             <DropdownMenu.Root open={$dropdownOpen} onOpenChange={(o) => set({ dropdownOpen: o })}>
               <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                  <Button {...props} variant="outline" class="gap-1.5 font-bold" title={$t.stage.transpose} aria-label={$t.stage.transpose}>
+                  <Button {...props} variant="outline" class="gap-1.5 font-bold max-mid:gap-0 max-mid:px-2" title={$t.stage.transpose} aria-label={$t.stage.transpose}>
                     <span class="font-mono" style:min-width="{maxKeyLength}ch">{targetKey}</span>
-                    <span class="min-w-[3ch] font-mono text-lead font-normal tabular-nums text-muted-foreground" class:invisible={$transpose === 0}>{$transpose > 0 ? `+${$transpose}` : $transpose}</span>
+                    <span class="min-w-[3ch] font-mono text-lead font-normal tabular-nums text-muted-foreground max-mid:hidden" class:invisible={$transpose === 0}>{$transpose > 0 ? `+${$transpose}` : $transpose}</span>
                   </Button>
                 {/snippet}
               </DropdownMenu.Trigger>

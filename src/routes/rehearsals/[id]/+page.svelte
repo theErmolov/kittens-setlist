@@ -18,8 +18,6 @@
   import { dragModeStore } from '$lib/store/drag';
   import { onDestroy, untrack } from 'svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
-  import PersonalNotePopover from '$components/shared/PersonalNotePopover.svelte';
-  import { notePopoverStore } from '$lib/store/notePopover';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
   import LoadingCat from '$components/shared/LoadingCat.svelte';
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';
@@ -63,12 +61,13 @@
   const busyS = useStore(detail, s => s.busy), errorS = useStore(detail, s => s.error), showFormS = useStore(detail, s => s.showForm);
   const repeatingS = useStore(detail, s => s.repeating), readinessFirstS = useStore(detail, s => s.readinessFirst), participantsS = useStore(detail, s => s.participantFilter), filterOpenS = useStore(detail, s => s.filterOpen), filterTextS = useStore(detail, s => s.filterText);
   const editKeyS = useStore(detail, s => s.editKey);
-  const lyricsS = useStore(detail, s => s.lyricsKey), confirmS = useStore(detail, s => s.confirm);
+  const lyricsS = useStore(detail, s => s.lyricsKey), noteKeyS = useStore(detail, s => s.noteKey), confirmS = useStore(detail, s => s.confirm);
   const dragEnabled = useStore(dragModeStore, s => s.enabled);
   const mobile = useStore(noteStore, s => s.mobile);
   const dragIndexS = useStore(detail, s => s.dragIndex), dropIndexS = useStore(detail, s => s.dropIndex), dragMovedS = useStore(detail, s => s.dragMoved);
   const busy = $derived($busyS), showForm = $derived($showFormS), repeating = $derived($repeatingS), readinessFirst = $derived($readinessFirstS);
   const editing = $derived($editKeyS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $editKeyS) ?? null : null);
+  const noteItem = $derived($noteKeyS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $noteKeyS) ?? null : null);
   const lyrics = $derived($lyricsS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $lyricsS) ?? null : null);
   const dragIndex = $derived($dragIndexS), dropIndex = $derived($dropIndexS), dragMoved = $derived($dragMovedS);
   const error = $derived($errorS || (loadFailed ? $rt.error : ''));
@@ -302,7 +301,6 @@
     if (busy || rehearsal?.cancelled || !activeAttendees.includes(name)) return;
     const open = st().levelPicker;
     if (open?.key === key && open.name === name) return patch({ levelPicker: null });
-    notePopoverStore.getState().close();
     patch({ levelPicker: { key, name, anchor } });
   }
   const pickerItem = $derived($levelPickerS ? displayedSongs.find(item => rehearsalSongKey(item) === $levelPickerS.key) : undefined);
@@ -364,7 +362,6 @@
   {/if}
 </Popover.Root>
 
-<PersonalNotePopover />
 
 {#snippet dragBtn()}
   <span class="inline-flex" title={filtering ? $rt.filterDragHint : undefined}><IconButton text={$t.common.dragMode} icon="⠿" label={$t.common.dragMode} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()}  disabled={busy || !rehearsal || rehearsal.cancelled || rehearsal.songs.length < 2 || dragIndex !== null || filtering} /></span>
@@ -393,7 +390,7 @@
   filterCount={activeFilterCount}
   ontogglefilter={() => patch({ filterOpen: !$filterOpenS })}
   mobileBar
-  lyrics={lyrics ? { song: lyrics.song, onclose: () => patch({ lyricsKey: null }), onsavetranspose: async song => song } : null}
+  lyrics={lyrics ? { song: lyrics.song, onclose: () => patch({ lyricsKey: null }), onsavetranspose: async song => song } : noteItem ? { song: noteItem.song, note: personalNote(noteItem) ?? '', onclose: () => patch({ noteKey: null }) } : null}
 >
   {#snippet title()}
     <!-- Date + time (+ linked setlist) and the played/total counter. -->
@@ -473,7 +470,7 @@
         {#if item.sourceMissing}<p class="m-0 truncate text-xs text-muted-foreground" title={$rt.sourceMissing}>{$rt.sourceMissing}</p>{/if}
       {/snippet}
       {#snippet actions()}
-        {#if personal}<IconButton class={noteBtn} variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); patch({ levelPicker: null }); notePopoverStore.getState().toggle(songKey, personal, e.currentTarget as HTMLElement); }} />{/if}
+        {#if personal}<IconButton class={noteBtn} variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); patch({ levelPicker: null, noteKey: songKey }); }} />{/if}
       {/snippet}
       {#snippet endActions()}
         <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
