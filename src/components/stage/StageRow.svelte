@@ -129,17 +129,17 @@
 
   {#if compactComment}
     <Item.Content class="col-start-2 row-start-1 hidden min-w-0 flex-row items-stretch gap-2 pl-3 min-mid:max-big:flex">
-      <div class={cn("min-w-0 self-center py-0.5", !personalComment && "flex-1")}>
+      <div class="group/note peer/note relative min-w-0 flex-1 self-center py-0.5" {@attach personalComment ? fitNote(personalComment) : undefined}>
         {@render songHeading()}
         {#if hasComment}
-          <div class="hidden break-words text-body font-medium min-mid:max-big:block">{@render comment?.()}</div>
+          <div class="break-words text-body font-medium">{@render comment?.()}</div>
+        {/if}
+        {#if personalComment}
+          <span data-note-text class="invisible absolute block w-max whitespace-nowrap text-small text-muted-foreground group-data-inline/note:visible group-data-inline/note:static"><span class="mr-1" aria-hidden="true">🤫</span>{personalComment}</span>
         {/if}
       </div>
       {#if personalComment && actions}
-        <div class="group/note relative flex min-w-16 flex-1 items-center justify-end" {@attach fitNote(personalComment)}>
-          <span data-note-text class="invisible absolute left-0 w-max whitespace-nowrap text-small text-muted-foreground group-data-inline/note:visible"><span class="mr-1" aria-hidden="true">🤫</span>{personalComment}</span>
-          <div class="flex self-stretch group-data-inline/note:hidden">{@render actions()}</div>
-        </div>
+        <div class="flex w-16 shrink-0 self-stretch peer-data-inline/note:invisible">{@render actions()}</div>
       {/if}
       {#if song.lyrics && onlyrics}
         <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint h-auto min-h-full w-16 shrink-0 self-stretch rounded-none text-glyph" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
