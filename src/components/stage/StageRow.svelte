@@ -88,7 +88,6 @@
   </div>
 {/snippet}
 
-
 <Item.Root
   class={cn(
     'stage-song group/song grid w-full grid-cols-[44px_1fr_auto] grid-rows-[auto_auto_auto] items-stretch gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b border-border bg-stage-item-bg p-0 text-left transition-[background,opacity]',
@@ -121,53 +120,52 @@
         <!-- song readiness (rehearsal) sits right below the type -->
         {#if pct !== undefined}<PctBadge value={pct} class="h-4 text-micro" title={pctTitle} />{/if}
       </div>
-      {#if !compactComment && song.lyrics && onlyrics}
+      {#if song.lyrics && onlyrics}
         <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint h-auto min-h-10 w-full flex-1 rounded-none text-2xl min-mid:hidden" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {/if}
-      {#if !compactComment && (actions || endActions)}<div class="flex flex-col items-stretch min-mid:hidden">{@render actions?.()}{@render endActions?.()}</div>{/if}
+      {#if actions || endActions}<div class="flex flex-col items-stretch min-mid:hidden">{@render actions?.()}{@render endActions?.()}</div>{/if}
     </div>
   </Item.Media>
 
   {#if compactComment}
-    <Item.Content class="col-start-2 row-start-1 min-w-0 flex-row items-center gap-2 py-1 pl-1.5 min-mid:pl-3">
-      <div class={cn("min-w-0", !personalComment && "flex-1")}>
+    <Item.Content class="col-start-2 row-start-1 hidden min-w-0 flex-row items-stretch gap-2 pl-3 min-mid:max-big:flex">
+      <div class={cn("min-w-0 self-center py-0.5", !personalComment && "flex-1")}>
         {@render songHeading()}
         {#if hasComment}
           <div class="hidden break-words text-body font-medium min-mid:max-big:block">{@render comment?.()}</div>
         {/if}
       </div>
       {#if personalComment && actions}
-        <div class="group/note relative flex min-h-10 min-w-10 flex-1 items-center justify-end" {@attach fitNote(personalComment)}>
-          <span data-note-text class="invisible absolute right-0 w-max whitespace-nowrap text-small text-muted-foreground group-data-inline/note:visible"><span aria-hidden="true">🤫 </span>{personalComment}</span>
-          <div class="group-data-inline/note:hidden">{@render actions()}</div>
+        <div class="group/note relative flex min-w-16 flex-1 items-center justify-end" {@attach fitNote(personalComment)}>
+          <span data-note-text class="invisible absolute left-0 w-max whitespace-nowrap text-small text-muted-foreground group-data-inline/note:visible"><span class="mr-1" aria-hidden="true">🤫</span>{personalComment}</span>
+          <div class="flex self-stretch group-data-inline/note:hidden">{@render actions()}</div>
         </div>
       {/if}
       {#if song.lyrics && onlyrics}
-        <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint shrink-0" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
+        <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class="no-tint h-auto min-h-full w-16 shrink-0 self-stretch rounded-none text-glyph" onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {:else if personalComment}
-        <span class="size-10 shrink-0" aria-hidden="true"></span>
+        <span class="w-16 shrink-0" aria-hidden="true"></span>
       {/if}
     </Item.Content>
-  {:else}
-    <Item.Content class="col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5">
-      {@render songHeading()}
-    </Item.Content>
   {/if}
+  <Item.Content class={cn("col-start-2 row-start-1 min-w-0 flex-row flex-wrap content-start items-baseline gap-x-1 gap-y-0 px-1.5 py-1 min-mid:flex-col min-mid:flex-nowrap min-mid:justify-center min-mid:gap-0 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:hidden")}>
+    {@render songHeading()}
+  </Item.Content>
 
   <!-- start time (mobile) -->
   <Item.Actions class="col-start-3 row-start-1 py-1 pr-1.5 pl-1 min-mid:hidden">
-    {#if startTime}<span class="text-small font-semibold whitespace-nowrap tabular-nums text-primary-ink">{startTime}</span>{/if}
+    {#if startTime}<span class="text-small font-semibold whitespace-nowrap text-primary-ink">{startTime}</span>{/if}
   </Item.Actions>
 
   <!-- comment (mobile: under the title) + lyrics and extra buttons (desktop) -->
   <div class={cn('col-span-2 col-start-2 row-start-2 flex min-w-0 items-stretch min-mid:col-span-1 min-mid:col-start-3 min-mid:row-start-1', !hasComment && 'max-mid:hidden', compactComment && 'min-mid:max-big:hidden')}>
-    <div class="min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg">{@render comment?.()}</div>
-    {#if !compactComment}<div class="flex items-stretch max-mid:hidden">
+    <div class="min-w-0 flex-1 self-center px-1.5 pb-0.5 text-small leading-snug font-medium break-words whitespace-normal text-foreground min-mid:px-3 min-mid:py-0.5 min-mid:text-body-lg min-mid:font-medium">{@render comment?.()}</div>
+    <div class="flex items-stretch max-mid:hidden">
       {#if actions}<div class="flex items-stretch">{@render actions()}</div>{/if}
       {#if song.lyrics && onlyrics}
         <IconButton variant="secondary" icon="📝" label={$t.common.lyrics} class={cn('no-tint h-auto min-h-full w-16 shrink-0 self-stretch rounded-none text-glyph', !actions && 'ml-2')} onclick={(e) => { e.stopPropagation(); onlyrics?.(); }} />
       {/if}
-    </div>{/if}
+    </div>
   </div>
 
   <!-- musicians (+ desktop start time) -->
@@ -207,7 +205,7 @@
         {/if}
       {/each}
     </div>
-    {#if startTime}<span class="hidden shrink-0 text-body-lg font-bold tabular-nums text-primary-ink min-mid:inline">{startTime}</span>{/if}
+    {#if startTime}<span class={cn("hidden shrink-0 text-body-lg font-bold text-primary-ink min-mid:inline", compactComment && "min-mid:max-big:tabular-nums")}>{startTime}</span>{/if}
   </div>
 
   <!-- far-right control buttons (desktop) -->
