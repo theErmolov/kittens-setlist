@@ -1,7 +1,8 @@
 <script lang="ts">
   import NotFound from '$components/shared/NotFound.svelte';
   import { browser } from '$app/environment';
-  import LoadingCat from '$components/shared/LoadingCat.svelte';
+  import DetailLoading from '$components/shared/DetailLoading.svelte';
+  import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';
@@ -12,13 +13,14 @@
   import { stageIsApproved } from '$lib/store/stage';
   import { keys } from '$lib/query/queries';
   import { stageSetlistQuery } from '$lib/query/stage';
+  import { painted } from '$lib/painted';
 
   const qc = useQueryClient();
   let id = $derived(page.params.id ?? '');
   const setlistQ = createQuery(() => ({ ...stageSetlistQuery(id), enabled: !!id }));
   const musiciansQ = createQuery(() => ({ ...musiciansQuery(), enabled: $stageIsApproved }));
   // One version of the page: wait for the session and the band roster (the musician columns depend on both) before drawing anything.
-  const loading = $derived(!browser || setlistQ.isPending || $authLoading || ($stageIsApproved && musiciansQ.isPending));
+  const loading = $derived(!browser || !$painted || setlistQ.isPending || $authLoading || ($stageIsApproved && musiciansQ.isPending));
 
   afterNavigate(() => { window.scrollTo(0, 0); });
 
@@ -34,7 +36,7 @@
 </script>
 
 {#if loading}
-  <LoadingCat />
+  <DetailLoading backHref="{base}/setlists/{id}" backLabel={$t.notFound.backToSetlists} />
 {:else if setlistQ.data}
   <SetlistStage setlistId={id} />
 {:else}

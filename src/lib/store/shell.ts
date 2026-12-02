@@ -15,11 +15,16 @@ interface NavState {
   isAdmin: boolean;
   canAccessRehearsals: boolean;
   loggedIn: boolean;
+  /** The page a navigation is heading to (null when none): the tab bar highlights it at once, before the page itself has rendered. */
+  pendingPath: string | null;
+  setPendingPath: (path: string | null) => void;
   setFlags: (flags: { isAdmin: boolean; canAccessRehearsals: boolean; loggedIn: boolean }) => void;
 }
 
 const cachedNavFlags = getCachedNavFlags();
 export const navStore = createStore<NavState>(set => ({
+  pendingPath: null,
+  setPendingPath: pendingPath => set({ pendingPath }),
   isAdmin: cachedNavFlags.isAdmin,
   canAccessRehearsals: cachedNavFlags.canAccessRehearsals,
   loggedIn: cachedNavFlags.loggedIn,

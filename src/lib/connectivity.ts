@@ -10,6 +10,7 @@
 import { browser } from '$app/environment';
 import { PUBLIC_API_URL } from '$env/static/public';
 import { onlineManager } from '@tanstack/svelte-query';
+import { connection } from '$lib/online';
 
 const PROBE_EVERY_MS = 5000;
 const PROBE_TIMEOUT_MS = 4000;
@@ -26,10 +27,18 @@ async function reachable(): Promise<boolean> {
 }
 
 async function verify(): Promise<void> {
-  if (await reachable()) { stopProbing(); apply?.(true); } else markOffline();
+  if (await reachable()) markOnline(); else markOffline();
 }
 
-function markOffline(): void {
+function markOnline(): void {
+  stopProbing();
+  connection.set('online');
+  apply?.(true);
+}
+
+/** `certain`: offline is proven (the browser says so, the server did not answer, a request failed); the start-up guess is not. */
+function markOffline(certain = true): void {
+  if (certain) connection.set('offline');
   apply?.(false);
   probeTimer ??= setInterval(() => { void verify(); }, PROBE_EVERY_MS);
 }
@@ -46,7 +55,7 @@ export function reportNetworkFailure(): void {
 
 /** A request got an answer: if the app thought it was offline, it is not. */
 export function reportReachable(): void {
-  if (!onlineManager.isOnline()) { stopProbing(); apply?.(true); }
+  if (!onlineManager.isOnline()) markOnline();
 }
 
 /** Replaces TanStack's default online detection (events only, online until told otherwise). Call once at start-up. */
@@ -57,7 +66,7 @@ export function setupConnectivity(): void {
     // Pessimistic start: offline until the server has answered. The browser's flag cannot be trusted on a phone (it says «online» on Wi-Fi without internet,
     // or when the app is opened with no signal), and an app that starts offline must look offline from its first screen. On a working connection the probe
     // answers within a moment and the app switches to online before any data is requested.
-    markOffline();
+    markOffline(!navigator.onLine); // the browser's «offline» is reliable, its «online» is not
     void verify();
     // The service worker knows when this page was opened because the network gave no answer.
     const onWorkerMessage = (e: MessageEvent) => { if (e.data?.type === 'connectivity' && e.data.offline) markOffline(); };

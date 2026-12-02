@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { base } from '$app/paths';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
   import twemoji from '@twemoji/api';
   import { createQuery, useIsRestoring } from '@tanstack/svelte-query';
   import LogoCat from '$components/shared/LogoCat.svelte';
@@ -36,6 +36,7 @@
   const navIsAdmin = useStore(navStore, s => s.isAdmin);
   const navCanAccessRehearsals = useStore(navStore, s => s.canAccessRehearsals);
   const navLoggedIn = useStore(navStore, s => s.loggedIn);
+  const pendingPath = useStore(navStore, s => s.pendingPath);
   const dark = $derived($theme === 'dark');
 
   // Nav extra (pending dot): a refusal must not raise the page-level "no access" notice.
@@ -70,6 +71,13 @@
 
   // Normalize the pathname for active navigation checks.
   let path = $derived(page.url.pathname.slice(base.length) || '/');
+
+  // A tab click must show at once: the tab is highlighted right away, and the navigation waits one frame so that paint happens BEFORE the new page is
+  // created and rendered (with saved data a page renders in full inside the click otherwise, and the tab bar freezes until it is done).
+  beforeNavigate(({ to }) => navStore.getState().setPendingPath(to && to.url.origin === location.origin ? to.url.pathname : null));
+  afterNavigate(() => navStore.getState().setPendingPath(null));
+  onNavigate(() => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))));
+  const navPath = $derived($pendingPath ? ($pendingPath.slice(base.length) || '/') : path);
 
   const presenceTitle = $derived(
     $presenceIndicator.state === 'withOthers'
@@ -206,13 +214,13 @@
   </Tooltip.Root>
   <NavigationMenu.Root viewport={false} class="h-full min-w-0 max-w-none flex-1 justify-start [&>div]:h-full [&>div]:min-w-0 [&>div]:flex-1">
     <NavigationMenu.List class="h-full w-full flex-1 justify-start">
-      {@render navItem(`${base}/backlog`, path.startsWith('/backlog'), '🎵', $t.nav.backlog, backlogDot)}
-      {@render navItem(`${base}/setlists`, path.startsWith('/setlists'), '🎪', $t.nav.setlists, setlistDot, undefined, false, true)}
+      {@render navItem(`${base}/backlog`, navPath.startsWith('/backlog'), '🎵', $t.nav.backlog, backlogDot)}
+      {@render navItem(`${base}/setlists`, navPath.startsWith('/setlists'), '🎪', $t.nav.setlists, setlistDot, undefined, false, true)}
       {#if $authLoading ? $navCanAccessRehearsals : $canAccessRehearsals}
-        {@render navItem(`${base}/rehearsals`, path.startsWith('/rehearsals'), '📅', $t.nav.rehearsals, undefined, undefined, false, true)}
+        {@render navItem(`${base}/rehearsals`, navPath.startsWith('/rehearsals'), '📅', $t.nav.rehearsals, undefined, undefined, false, true)}
       {/if}
       {#if $navIsAdmin}
-        {@render navItem(`${base}/admin`, path.startsWith('/admin'), '🔑', $t.nav.admin, undefined, pendingDot)}
+        {@render navItem(`${base}/admin`, navPath.startsWith('/admin'), '🔑', $t.nav.admin, undefined, pendingDot)}
       {/if}
       {@render navItem('https://media.kittens.band', false, '📷', $t.nav.media, undefined, undefined, true)}
     </NavigationMenu.List>

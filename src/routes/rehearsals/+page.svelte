@@ -13,6 +13,7 @@
   import { formatDate } from '$lib/utils';
   import { rehearsalsQuery, setlistsQuery, musiciansQuery, songsQuery } from '$lib/query/queries';
   import { prefetchRehearsals } from '$lib/query/prefetch';
+  import { painted } from '$lib/painted';
   import { useCreateRehearsal } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
   import { rehearsalListStore as list } from '$lib/store/rehearsals';
@@ -42,7 +43,7 @@
   const createMut = useCreateRehearsal();
   const queries = [rehearsalsQ, setlistsQ, musiciansQ, songsQ];
   const rehearsals = $derived(rehearsalsQ.data ?? []);
-  const loading = $derived(!browser || queries.some(q => q.isPending));
+  const loading = $derived(!browser || !$painted || queries.some(q => q.isPending));
   const error = $derived(!loading && queries.some(q => q.isError && q.data === undefined) ? $rt.error : '');
   const upcoming = $derived(rehearsals.filter(r => isUpcoming(r)).sort((a,b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)));
   const daySessions = $derived(rehearsals.filter(r => r.date === $selectedDate).sort((a,b) => a.startTime.localeCompare(b.startTime)));
@@ -69,7 +70,7 @@
 </script>
 
 {#if $canAccessRehearsals}
-{#if !loading}
+{#if browser}
 <div class="contents max-mid:hidden">
 <PageControls label={$rt.title}>
   {#snippet start()}

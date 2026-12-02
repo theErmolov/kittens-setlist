@@ -64,7 +64,11 @@ export const idbPersister: Persister = {
   persistClient(client) {
     latest = withSuccessState(client);
     clearTimeout(timer);
-    timer = setTimeout(() => { if (latest) void run('readwrite', s => s.put(latest, KEY)).catch(() => {}); }, WRITE_DELAY_MS);
+    // Copying the whole cache into IndexedDB costs main-thread time (megabytes): do it when the app is idle, never in the middle of a tab click.
+    timer = setTimeout(() => {
+      const write = () => { if (latest) void run('readwrite', s => s.put(latest, KEY)).catch(() => {}); };
+      if ('requestIdleCallback' in window) requestIdleCallback(write, { timeout: 5000 }); else write();
+    }, WRITE_DELAY_MS);
   },
   // A stuck IndexedDB (it happens on phones) must not hold the whole app back: after a few seconds it starts without the saved data.
   restoreClient: () => Promise.race([

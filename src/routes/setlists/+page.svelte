@@ -27,6 +27,7 @@
   import { canWrite } from '$lib/auth';
   import { setlistsQuery } from '$lib/query/queries';
   import { prefetchSetlists } from '$lib/query/prefetch';
+  import { painted } from '$lib/painted';
   import { useCreateSetlist, useDeleteSetlist } from '$lib/query/setlistMutations';
   import { useStore } from '$lib/store/bridge';
   import { setlistListStore } from '$lib/store/setlistList';
@@ -90,7 +91,7 @@
 </script>
 
 <!-- Desktop bar; on small screens the actions live in a bottom bar (as in the catalog). -->
-{#if browser && !setlistsQ.isPending}
+{#if browser}
 <div class="contents max-mid:hidden">
 <PageControls label={$t.nav.setlists}>
   {#snippet start()}
@@ -149,7 +150,7 @@
     <div class="grid grid-cols-[minmax(300px,380px)_minmax(0,1fr)] items-start gap-6 max-mid:grid-cols-1 max-mid:gap-4">
     <PlanCalendar />
     <section class="min-w-0" aria-live="polite">
-    {#if !browser || setlistsQ.isPending}
+    {#if !browser || !$painted || setlistsQ.isPending}
       <!-- the calendar shows the loader -->
     {:else}
     {#if $selectedDate}<h2 class="mb-3 text-base font-bold">{formatDate($selectedDate, $lang)}</h2>{/if}

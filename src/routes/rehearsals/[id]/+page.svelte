@@ -20,7 +20,8 @@
   import { onDestroy, untrack } from 'svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
-  import LoadingCat from '$components/shared/LoadingCat.svelte';
+  import DetailLoading from '$components/shared/DetailLoading.svelte';
+  import { painted } from '$lib/painted';
   import { createQueries, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { page } from '$app/state';
   import { base } from '$app/paths';
@@ -57,7 +58,7 @@
   const sourceQs = createQueries(() => ({ queries: sourceIds.map(sourceId => ({ ...setlistQuery(sourceId), enabled })) }));
   const sourceSetlist = (sourceId: string) => sourceQs.map(q => q.data).find(sl => sl?.id === sourceId);
   const queries = [rehearsalQ, setlistsQ, songsQ, musiciansQ];
-  const loading = $derived(queries.some(q => q.isPending));
+  const loading = $derived(!$painted || queries.some(q => q.isPending));
   const loadFailed = $derived(!loading && queries.some(q => q.isError && q.data === undefined)); // a failed refresh keeps the data on screen
 
   detail.getState().reset();
@@ -383,7 +384,7 @@
 
 {#if $canAccessRehearsals}
 {#if loading}
-  <LoadingCat />
+  <DetailLoading backHref="{base}/rehearsals" backLabel={$rt.title} />
 {:else if rehearsal}
 <StageView
   backHref="{base}/rehearsals"

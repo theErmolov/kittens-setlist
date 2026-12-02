@@ -3,7 +3,8 @@
   import { createQuery } from '@tanstack/svelte-query';
   import { Button } from '$components/ui/button';
   import * as Empty from '$components/ui/empty';
-  import LoadingCat from '$components/shared/LoadingCat.svelte';
+  import DetailLoading from '$components/shared/DetailLoading.svelte';
+  import { base } from '$app/paths';
   import { t } from '$lib/i18n';
   import { currentUser, canWrite } from '$lib/auth';
   import { PresenceController, setlistRoom } from '$lib/presence';
@@ -78,7 +79,7 @@
 {#if notFound}
   <NotFound />
 {:else if !data.loaded || !data.ready}
-  <LoadingCat />
+  <DetailLoading backHref="{base}/setlists" backLabel={$t.notFound.backToSetlists} />
 {:else}
   <div class="editor flex h-[calc(100dvh-56px)] flex-col max-mid:h-[calc(100dvh-56px-64px-env(safe-area-inset-bottom))]" class:read-only={!$canWrite}>
     <EditorHeader />

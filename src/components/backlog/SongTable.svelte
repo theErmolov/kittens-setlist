@@ -1,6 +1,8 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import { routedDialog } from '$lib/routedDialog.svelte';
+  import { painted } from '$lib/painted';
+  import { progressiveLimit } from '$lib/progressive.svelte';
     import { countByMusician } from '$lib/musicianStats';
   import { below } from '$lib/breakpoints';
   import BacklogMidBars from './BacklogMidBars.svelte';
@@ -53,7 +55,7 @@
   let songs = $derived(songsQ.data ?? []);
   let setlists = $derived(setlistsQ.data ?? []);
   let musicians = $derived(musiciansQ.data ?? []);
-  let loading = $derived(!browser || songsQ.isPending || musiciansQ.isPending); // the (big) setlists list is only needed to add a song, so it never blocks the first paint
+  let loading = $derived(!browser || !$painted || songsQ.isPending || musiciansQ.isPending); // the (big) setlists list is only needed to add a song, so it never blocks the first paint
 
   // Nothing to show and the request failed (server unreachable): say so, with a retry, instead of an empty list.
   const failed = $derived((songsQ.isError && songsQ.data === undefined) || (musiciansQ.isError && musiciansQ.data === undefined));
@@ -181,6 +183,9 @@
     getSortedRowModel: getSortedRowModel(),
   });
   let rows = $derived(table.getRowModel().rows);
+  // The list is drawn in slices (first screen at once, the rest while the browser is idle), so opening the tab never blocks on hundreds of rows.
+  const limit = progressiveLimit(() => rows.length);
+  let shownRows = $derived(rows.slice(0, limit.current));
   const meta = (c: { columnDef: { meta?: unknown } }) => (c.columnDef.meta ?? {}) as ColMeta & { last?: boolean };
   const ariaSort = (dir: false | 'asc' | 'desc') => dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : undefined;
   /** Musician columns (the song-info cells get the table colour `--table-song-bg`). */
@@ -243,7 +248,7 @@
 <!-- Sticky controls bar (desktop): breadcrumb + search on the left, mode toggles + add on the right. Mobile keeps its bottom bar + drawer. -->
 <!-- Mid and big: two bars (search + categories, then musicians / instruments / view toggles). Small screens use the bottom bar + drawer. -->
 <div class="hidden min-mid:block">
-  {#if !loading}<BacklogMidBars names={permanentNames} categoryCounts={categoryCounts()} musicianCounts={musicianCounts()} result="{$t.backlog.shown(filtered().length, scoped().length)} ({formatDuration(filtered().reduce((s, song) => s + (song.lengthMinutes ?? 5), 0), $lang)})" />{/if}
+  <BacklogMidBars names={permanentNames} categoryCounts={categoryCounts()} musicianCounts={musicianCounts()} result={loading ? '' : `${$t.backlog.shown(filtered().length, scoped().length)} (${formatDuration(filtered().reduce((s, song) => s + (song.lengthMinutes ?? 5), 0), $lang)})`} />
 </div>
 <div class="flex h-[calc(100dvh-56px)] flex-col {$barOpen ? 'min-mid:h-[calc(100dvh-217px)]' : 'min-mid:h-[calc(100dvh-112px)]'} max-mid:h-[calc(100dvh-56px-52px)]">
   <div class="flex-1 overflow-auto p-0 **:data-[slot=table-container]:overflow-visible">
@@ -255,7 +260,7 @@
       {#if $compact}
         <!-- Small view: setlist-style song rows (type | artist – title, comment, musician chips | actions). -->
         <div>
-          {#each rows as row (row.id)}
+          {#each shownRows as row (row.id)}
             <SongCardRow song={row.original} names={permanentNames} onrowclick={() => onRowClick(row.original)} />
           {/each}
         </div>
@@ -280,7 +285,7 @@
           {/each}
         </Table.Header>
         <Table.Body>
-          {#each rows as row (row.id)}
+          {#each shownRows as row (row.id)}
             <Table.Row class="group/row relative h-11 cursor-pointer border-0 hover:bg-transparent" onclick={() => onRowClick(row.original)}>
               {#each row.getVisibleCells() as cell (cell.id)}
                 {@const m = meta(cell.column)}

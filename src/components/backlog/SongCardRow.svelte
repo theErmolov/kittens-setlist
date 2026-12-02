@@ -29,7 +29,7 @@
 <div
   role="button"
   tabindex="0"
-  class="relative flex cursor-pointer border-b bg-card"
+  class="relative flex cursor-pointer border-b bg-card [contain-intrinsic-size:auto_76px] [content-visibility:auto]"
   onclick={onrowclick}
   onkeydown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onrowclick(); } }}
 >
