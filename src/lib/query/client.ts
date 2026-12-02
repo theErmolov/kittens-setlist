@@ -1,7 +1,8 @@
-import { QueryCache, QueryClient } from '@tanstack/svelte-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/svelte-query';
 import { readable } from 'svelte/store';
 import { dev } from '$app/environment';
-import { isAuthError } from '$lib/apiError';
+import { isAuthError, isNetworkError } from '$lib/apiError';
+import { reportNetworkFailure, reportReachable, setupConnectivity } from '$lib/connectivity';
 
 export { isAuthError };
 
@@ -35,7 +36,9 @@ export const pollUnlessDenied = (interval: number | false | ((query: any) => num
  * decides the session is invalid); pages show a "no access" notice instead.
  */
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache(),
+  // Requests tell whether the server can be reached (see `connectivity.ts`).
+  queryCache: new QueryCache({ onError: error => { if (isNetworkError(error)) reportNetworkFailure(); }, onSuccess: reportReachable }),
+  mutationCache: new MutationCache({ onError: error => { if (isNetworkError(error)) reportNetworkFailure(); }, onSuccess: reportReachable }),
   defaultOptions: {
     queries: {
       // Everything stays cached for the whole session (and, for the catalog, on the device across reloads: `persist.ts`, which marks it
@@ -49,3 +52,5 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+setupConnectivity();

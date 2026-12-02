@@ -337,8 +337,9 @@
       {#if $saveFailed}<p class="text-destructive" role="alert">{$t.common.commentSaveFailed}</p>{/if}
     </div>
 
-    <Dialog.Footer class="mx-0 mb-0 shrink-0 flex-row items-center justify-between mid:justify-between rounded-none border-t border-border bg-transparent p-0 pt-3">
-      <div class="flex gap-2">
+    <Dialog.Footer class="mx-0 mb-0 shrink-0 flex-row items-center justify-between gap-2 mid:justify-between rounded-none border-t border-border bg-transparent p-0 pt-3">
+      <!-- One row at every size: the icon buttons keep their size; on small screens the texts (remove from setlist, Cancel, Save) use a smaller font and tighter padding, so everything fits in full. -->
+      <div class="flex min-w-0 gap-2">
         {#if ondelete}
           <IconButton write icon="🗑" label={$t.song.remove} class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('delete')} />
         {/if}
@@ -349,12 +350,12 @@
           <IconButton write icon={$draftStore.archived ? '📤' : '📦'} label={$draftStore.archived ? $t.song.unarchive : $t.song.archive} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={toggleArchive} />
         {/if}
         {#if onremove}
-          <Button write variant="outline" size="lg" class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('remove')} title={$t.song.removeFromSetlist}>{$t.song.removeFromSetlist}</Button>
+          <Button write variant="outline" size="lg" class="text-muted-foreground hover:border-danger hover:text-danger max-mid:px-2.5 max-mid:text-small" onclick={() => actions.setConfirm('remove')} title={$t.song.removeFromSetlist}>{$t.song.removeFromSetlist}</Button>
         {/if}
       </div>
-      <div class="flex gap-2">
-        <Button variant="outline" size="lg" onclick={closeModal}>{$t.song.cancel}</Button>
-        <Button write size="lg" disabled={$saving} onclick={async () => { if (await handleSave()) closeModal(); }}>{$t.song.save}</Button>
+      <div class="flex shrink-0 gap-2">
+        <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={closeModal}>{$t.song.cancel}</Button>
+        <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" disabled={$saving} onclick={async () => { if (await handleSave()) closeModal(); }}>{$t.song.save}</Button>
       </div>
     </Dialog.Footer>
   </Dialog.Content>
