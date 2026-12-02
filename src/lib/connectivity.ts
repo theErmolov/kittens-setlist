@@ -2,6 +2,7 @@
  * Whether the app is online, as TanStack Query's `onlineManager` sees it (`$lib/online` reads it for the UI; queries pause while it is false).
  * The browser's own signal is not enough on a phone: `online`/`offline` events are skipped when the app opens already offline, and a connection
  * can be up with nothing behind it (Wi-Fi without internet, no signal). So three things decide:
+ *   0. at start-up the app is OFFLINE until the API has answered (see `setupConnectivity`),
  *   1. `navigator.onLine` and its events (the quick path),
  *   2. a request that failed without an answer (`reportNetworkFailure`) marks the app offline,
  *   3. while offline the API is probed every few seconds (and when the app comes to the front, or the browser says «online»): any answer = online.
@@ -53,8 +54,11 @@ export function setupConnectivity(): void {
   if (!browser) return;
   onlineManager.setEventListener(setOnline => {
     apply = setOnline;
-    if (navigator.onLine) void verify(); else markOffline(); // a quick answer for the first paint comes from navigator.onLine; verify() confirms it
-    setOnline(navigator.onLine);
+    // Pessimistic start: offline until the server has answered. The browser's flag cannot be trusted on a phone (it says «online» on Wi-Fi without internet,
+    // or when the app is opened with no signal), and an app that starts offline must look offline from its first screen. On a working connection the probe
+    // answers within a moment and the app switches to online before any data is requested.
+    markOffline();
+    void verify();
     // The service worker knows when this page was opened because the network gave no answer.
     const onWorkerMessage = (e: MessageEvent) => { if (e.data?.type === 'connectivity' && e.data.offline) markOffline(); };
     const askWorker = () => navigator.serviceWorker?.controller?.postMessage({ type: 'connectivity?' });
