@@ -7,6 +7,7 @@
   import SongCardRow from './SongCardRow.svelte';
   import BacklogFilterPanel from './BacklogFilterPanel.svelte';
   import LoadingCat from '$components/shared/LoadingCat.svelte';
+  import { Alert, AlertDescription } from '$components/ui/alert';
   import type { Song, SetlistSummary, Category, Instrument, LearningStage } from '$lib/types';
   import SongEditModal from './SongEditModal.svelte';
   import LyricsOverlay from '$components/stage/LyricsOverlay.svelte';
@@ -54,6 +55,8 @@
   let musicians = $derived(musiciansQ.data ?? []);
   let loading = $derived(!browser || songsQ.isPending || musiciansQ.isPending); // the (big) setlists list is only needed to add a song, so it never blocks the first paint
 
+  // Nothing to show and the request failed (server unreachable): say so, with a retry, instead of an empty list.
+  const failed = $derived((songsQ.isError && songsQ.data === undefined) || (musiciansQ.isError && musiciansQ.data === undefined));
   const search = useStore(backlogStore, s => s.search);
   const categoryFilter = useStore(backlogStore, s => s.categoryFilter);
   const selectedMusicians = useStore(backlogStore, s => s.selectedMusicians);
@@ -246,6 +249,8 @@
   <div class="flex-1 overflow-auto p-0 **:data-[slot=table-container]:overflow-visible">
     {#if loading}
       <LoadingCat />
+    {:else if failed}
+      <Alert variant="destructive" class="m-3 flex w-auto items-center justify-between gap-2"><AlertDescription>{$t.common.loadFailed}</AlertDescription><Button variant="outline" size="sm" onclick={() => { if (songsQ.isError) void songsQ.refetch(); if (musiciansQ.isError) void musiciansQ.refetch(); }}>{$t.common.retry}</Button></Alert>
     {:else}
       {#if $compact}
         <!-- Small view: setlist-style song rows (type | artist – title, comment, musician chips | actions). -->

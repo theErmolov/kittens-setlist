@@ -1,14 +1,22 @@
 <script lang="ts">
   import LogoCat from './LogoCat.svelte';
-  import { lang } from '$lib/i18n';
+  import { lang, t } from '$lib/i18n';
+  import { online, OFFLINE_ICON } from '$lib/online';
 
   /** Centred over the nearest positioned ancestor (a block that is loading) instead of the viewport (a whole page). */
   let { inline = false }: { inline?: boolean } = $props();
 </script>
 
-<span class="loading-cat" class:inline role="status" aria-label={$lang === 'ru' ? 'Загрузка' : 'Loading'}>
-  <span class="spinner" aria-hidden="true"><LogoCat size={40} /></span>
-</span>
+{#if $online}
+  <span class="loading-cat" class:inline role="status" aria-label={$lang === 'ru' ? 'Загрузка' : 'Loading'}>
+    <span class="spinner" aria-hidden="true"><LogoCat size={40} /></span>
+  </span>
+{:else}
+  <!-- Offline, the data is not here and cannot come: just the offline icon instead of spinning for ever (the loader returns when the connection does). -->
+  <span class="loading-cat" class:inline role="status" aria-label={$t.common.offline}>
+    <span class="text-4xl leading-none" aria-hidden="true">{OFFLINE_ICON}</span>
+  </span>
+{/if}
 
 <style>
   .loading-cat {

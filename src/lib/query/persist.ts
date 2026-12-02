@@ -13,6 +13,7 @@ const DB_NAME = 'kittens-query-cache';
 const STORE = 'cache';
 const KEY = 'client';
 const WRITE_DELAY_MS = 1000;
+const RESTORE_TIMEOUT_MS = 3000;
 // Offline use must survive days (a gig, a rehearsal room without signal); a new app version drops it anyway (`buster`).
 const MAX_AGE_MS = 365 * 24 * 3600 * 1000;
 
@@ -65,7 +66,11 @@ export const idbPersister: Persister = {
     clearTimeout(timer);
     timer = setTimeout(() => { if (latest) void run('readwrite', s => s.put(latest, KEY)).catch(() => {}); }, WRITE_DELAY_MS);
   },
-  restoreClient: () => run<PersistedClient | undefined>('readonly', s => s.get(KEY)),
+  // A stuck IndexedDB (it happens on phones) must not hold the whole app back: after a few seconds it starts without the saved data.
+  restoreClient: () => Promise.race([
+    run<PersistedClient | undefined>('readonly', s => s.get(KEY)),
+    new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), RESTORE_TIMEOUT_MS)),
+  ]),
   removeClient: () => { clearTimeout(timer); latest = undefined; return run('readwrite', s => s.delete(KEY)).then(() => undefined); },
 };
 

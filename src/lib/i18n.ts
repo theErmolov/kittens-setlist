@@ -41,6 +41,8 @@ const strings = {
       collapseComment: 'Collapse',
       commentSaveFailed: 'Could not save. Please try again.',
       offline: 'Offline',
+      loadFailed: 'Could not load the data.',
+      retry: 'Retry',
     },
     nav: {
       backlog: 'Catalog',
@@ -354,6 +356,8 @@ const strings = {
       collapseComment: 'Свернуть',
       commentSaveFailed: 'Не удалось сохранить. Попробуйте ещё раз.',
       offline: 'Нет сети',
+      loadFailed: 'Не удалось загрузить данные.',
+      retry: 'Повторить',
     },
     nav: {
       backlog: 'Каталог',

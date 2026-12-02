@@ -6,6 +6,7 @@ const worker = self as unknown as ServiceWorkerGlobalScope;
 // What the build's `$service-worker` `base` is (the dev module does not export it): the folder this script is served from.
 const base = location.pathname.split('/').slice(0, -1).join('/');
 const CACHE_NAME = `cache-${version}`;
+const NAVIGATION_TIMEOUT_MS = 3000;
 
 const ASSETS = [
 	...build, // the app itself
@@ -51,7 +52,11 @@ worker.addEventListener('fetch', (event) => {
 		// If it's a navigation request (page refresh/URL entry), try network first, fallback to SPA shell 200.html
 		if (event.request.mode === 'navigate') {
 			try {
-				const response = await fetch(event.request);
+				// A bad connection (signal, but no internet) makes a request hang for a minute: give up after a few seconds and open the saved app.
+				const response = await Promise.race([
+					fetch(event.request),
+					new Promise<never>((_, reject) => setTimeout(() => reject(new Error('navigation timeout')), NAVIGATION_TIMEOUT_MS)),
+				]);
 				if (response instanceof Response) {
 					return response;
 				}

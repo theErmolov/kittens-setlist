@@ -10,9 +10,13 @@ export { ApiError, isAuthError } from '$lib/apiError';
 
 const BASE = PUBLIC_API_URL;
 
+// A request that gets no answer (bad connection) must fail instead of waiting for ever: pages then show what they have, and the app notices it is offline.
+const REQUEST_TIMEOUT_MS = 10_000;
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
   const res = await fetch(`${BASE}${path}`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
     headers: {
       'Content-Type': 'application/json',
