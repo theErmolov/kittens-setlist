@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import twemoji from '@twemoji/api';
-  import { createQuery } from '@tanstack/svelte-query';
+  import { createQuery, useIsRestoring } from '@tanstack/svelte-query';
   import LogoCat from '$components/shared/LogoCat.svelte';
   import { Button } from '$components/ui/button';
   import * as NavigationMenu from '$components/ui/navigation-menu';
@@ -17,6 +17,8 @@
   import { Alert } from '$components/ui/alert';
   import { lang, t } from '$lib/i18n';
   import { suppressNativeTitles } from '$lib/nativeTitles';
+  import { warmOfflineCache } from '$lib/query/offline';
+  import { queryClient } from '$lib/query/client';
   import { currentUser, authLoading, canAccessRehearsals, initAuth, setCachedNavFlags } from '$lib/auth';
   import { usersQuery } from '$lib/query/queries';
   import { calendarStore } from '$lib/store/calendar';
@@ -28,6 +30,7 @@
   import { navStore } from '$lib/store/shell';
 
   let { children } = $props();
+  const restoring = useIsRestoring();
 
   const theme = useStore(settingsStore, s => s.theme);
   const navIsAdmin = useStore(navStore, s => s.isAdmin);
@@ -38,6 +41,15 @@
   // Nav extra (pending dot): a refusal must not raise the page-level "no access" notice.
   const users = createQuery(() => ({ ...usersQuery(), enabled: $currentUser?.isAdmin === true, meta: { ignoreForbidden: true } }));
   const hasPending = $derived(users.data?.some(u => u.status === 'pending') ?? false);
+
+  // Once signed in: quietly fetch everything for offline reading (after the first paint, once per page load).
+  $effect(() => {
+    const user = $currentUser;
+    if ($authLoading || user?.status !== 'approved') return;
+    const rehearsals = $canAccessRehearsals;
+    const timer = setTimeout(() => { void warmOfflineCache(queryClient, { id: user.id, rehearsals }); }, 2000);
+    return () => clearTimeout(timer);
+  });
 
   onMount(() => {
     const opts = { base: `${base}/emoji/`, folder: '.', ext: '.svg' };
@@ -222,5 +234,6 @@
 {#if $accessDenied && path.startsWith('/admin')}
   <Alert class="access-denied rounded-none border-x-0 border-t-0 bg-primary-soft px-4 py-2.5 text-center text-body font-semibold text-muted-foreground">{$t.common.accessDenied}</Alert>
 {/if}
-{@render children()}
+<!-- Not before the saved data is back (a few ms): the page then draws with it at once instead of flashing its loader. -->
+{#if !restoring.current}{@render children()}{/if}
 </Tooltip.Provider>

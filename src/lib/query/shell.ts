@@ -1,7 +1,7 @@
 /**
  * Queries and mutations for the app shell, admin area, budget and shared
  * components. Components call these hooks during init (they need the
- * QueryClient context); module code uses `queryClient.fetchQuery(...)`.
+ * QueryClient context); module code uses `queryClient.query(...)`.
  */
 import { createMutation, queryOptions, useQueryClient } from '@tanstack/svelte-query';
 import * as api from '$lib/api';
@@ -10,7 +10,7 @@ import type { BudgetEntry } from '$lib/types';
 
 // ─── Presence heartbeat ───────────────────────────────────────────────────────
 
-/** Always-fresh heartbeat; use with `queryClient.fetchQuery`. The result (the other live viewers) stays in the query cache and is read from there. */
+/** Always-fresh heartbeat; use with `queryClient.query`. The result (the other live viewers) stays in the query cache and is read from there. */
 export const presenceHeartbeatQuery = (room: string, clientId: string) => queryOptions({
   queryKey: ['presence-heartbeat', room, clientId] as const,
   queryFn: () => api.heartbeatPresence(room, clientId),
@@ -77,7 +77,7 @@ export function useBudgetMutations() {
   }));
   /** Opens a receipt in a new tab (fresh presigned URL each time). */
   const openReceipt = createMutation(() => ({
-    mutationFn: (entryId: string) => qc.fetchQuery({ queryKey: keys.receipt(entryId), queryFn: () => api.getReceiptUrl(entryId), staleTime: 0 }),
+    mutationFn: (entryId: string) => qc.query({ queryKey: keys.receipt(entryId), queryFn: () => api.getReceiptUrl(entryId), staleTime: 0 }),
     onSuccess: (url: string) => { window.open(url, '_blank'); },
   }));
   return { add, update, remove, uploadReceipt, openReceipt };

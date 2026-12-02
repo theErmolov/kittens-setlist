@@ -26,7 +26,7 @@ export function useSyncEntryToCatalog() {
   const qc = useQueryClient();
   return createMutation<void, Error, { songId: string; edited: Song }>(() => ({
     mutationFn: async ({ songId, edited }) => {
-      const canonical = await qc.fetchQuery({ queryKey: keys.song(songId), queryFn: () => api.getSong(songId), staleTime: 0 });
+      const canonical = await qc.query({ queryKey: keys.song(songId), queryFn: () => api.getSong(songId), staleTime: 0 });
       if (!canonical) return;
       await api.updateSong({
         ...canonical,

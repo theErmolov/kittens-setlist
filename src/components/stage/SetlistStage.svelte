@@ -26,6 +26,7 @@
   import { stageSetlistQuery, setStagePresence, useStageMark, useSaveEntryTranspose } from '$lib/query/stage';
   import { useStore } from '$lib/store/bridge';
   import { stageStore, stageCanMark, stageIsApproved } from '$lib/store/stage';
+  import { online } from '$lib/online';
 
   let { setlistId }: { setlistId: string } = $props();
 
@@ -134,7 +135,7 @@
   });
 
   function handleBreakToggle(order: number) {
-    if (!$canMark) return;
+    if (!$canMark || !$online) return; // marking changes data
     markMut.mark({ kind: 'break', order });
   }
 

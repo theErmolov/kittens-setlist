@@ -93,10 +93,17 @@ export function clearSession(): void {
   clearNavCache();
   queryClient.setQueryData(meQueryOptions.queryKey, null);
   queryClient.removeQueries({ predicate: q => q.queryKey[0] !== 'auth' });
+  void import('$lib/query/persist').then(m => m.idbPersister.removeClient()).catch(() => {}); // and the copy kept on the device
 }
 
 /** Approved admins and writers can view and manage rehearsals. */
 export const canAccessRehearsals = derived(currentUser, $u => $u?.status === 'approved' && ($u.isAdmin === true || $u.role === 'writer'));
+
+/**
+ * `canAccessRehearsals`, but while `/auth/me` is still pending it follows the flag cached from the last session: the rehearsals can then load in
+ * parallel with the login check (and so be in the saved data for the next reload) instead of starting only after it.
+ */
+export const canAccessRehearsalsEarly = derived([canAccessRehearsals, authLoading], ([allowed, loading]) => (loading ? getCachedNavFlags().canAccessRehearsals : allowed));
 
 export function isAdmin(): boolean {
   return get(currentUser)?.isAdmin === true;

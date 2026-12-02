@@ -38,10 +38,14 @@
 		WithElementRef<HTMLAnchorAttributes> & {
 			variant?: ButtonVariant;
 			size?: ButtonSize;
+			/** The button saves or changes data: without a connection it is disabled and shows the offline icon. */
+			write?: boolean;
 		};
 </script>
 
 <script lang="ts">
+	import { online, OFFLINE_ICON } from "$lib/online";
+
 	let {
 		class: className,
 		variant = "default",
@@ -49,10 +53,13 @@
 		ref = $bindable(null),
 		href = undefined,
 		type = "button",
-		disabled,
+		disabled: disabledProp,
+		write = false,
 		children,
 		...restProps
 	}: ButtonProps = $props();
+	const blocked = $derived(write && !$online);
+	const disabled = $derived(disabledProp || blocked);
 </script>
 
 {#if href}
@@ -66,6 +73,7 @@
 		tabindex={disabled ? -1 : undefined}
 		{...restProps}
 	>
+		{#if blocked}<span aria-hidden="true">{OFFLINE_ICON}</span>{/if}
 		{@render children?.()}
 	</a>
 {:else}
@@ -77,6 +85,7 @@
 		{disabled}
 		{...restProps}
 	>
+		{#if blocked}<span aria-hidden="true">{OFFLINE_ICON}</span>{/if}
 		{@render children?.()}
 	</button>
 {/if}

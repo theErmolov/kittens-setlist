@@ -99,14 +99,14 @@
   {#snippet end()}
     {#if $canWrite}
       <PageControlsDivider />
-      <NavigationMenu.Item><IconButton text={$t.setlists.newBtn.replace(/^\+\s*/, '')} icon="➕" variant="default" label={$t.setlists.newBtn.replace(/^\+\s*/, '')}  onclick={toggleNew} /></NavigationMenu.Item>
+      <NavigationMenu.Item><IconButton write text={$t.setlists.newBtn.replace(/^\+\s*/, '')} icon="➕" variant="default" label={$t.setlists.newBtn.replace(/^\+\s*/, '')}  onclick={toggleNew} /></NavigationMenu.Item>
     {/if}
   {/snippet}
 </PageControls>
 </div>
 {#if $canWrite}
   <div class="fixed inset-x-0 bottom-0 z-40 hidden safe-bar items-center justify-center gap-2 border-t bg-card px-3 max-mid:flex">
-    <IconButton variant="default" icon="➕" label={$t.setlists.newBtn.replace(/^\+\s*/, '')} onclick={toggleNew} />
+    <IconButton write variant="default" icon="➕" label={$t.setlists.newBtn.replace(/^\+\s*/, '')} onclick={toggleNew} />
   </div>
 {/if}
 
@@ -126,7 +126,7 @@
     </div>
     <Dialog.Footer class="max-mid:mt-auto">
       <Button variant="outline" onclick={() => setShowNew(false)}>{$t.setlists.cancel}</Button>
-      <Button onclick={handleCreate} disabled={!$newName.trim()}>{$t.setlists.create}</Button>
+      <Button write onclick={handleCreate} disabled={!$newName.trim()}>{$t.setlists.create}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
@@ -141,7 +141,7 @@
       </Empty.Header>
       {#if !$showNew && $canWrite}
         <Empty.Content>
-          <Button class={primaryBtn} onclick={openNew}>{$t.setlists.createFirst}</Button>
+          <Button write class={primaryBtn} onclick={openNew}>{$t.setlists.createFirst}</Button>
         </Empty.Content>
       {/if}
     </Empty.Root>
@@ -156,7 +156,7 @@
     {#if sorted.length === 0}
       <Empty.Root class="border py-6">
         <Empty.Header><Empty.Title class="text-body-lg font-normal text-muted-foreground">{$t.setlists.emptyDay}</Empty.Title></Empty.Header>
-        {#if $canWrite}<Empty.Content><Button variant="outline" size="sm" onclick={openNew}>{$t.setlists.newBtn.replace(/^\+\s*/, '')}</Button></Empty.Content>{/if}
+        {#if $canWrite}<Empty.Content><Button write variant="outline" size="sm" onclick={openNew}>{$t.setlists.newBtn.replace(/^\+\s*/, '')}</Button></Empty.Content>{/if}
       </Empty.Root>
     {/if}
     <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -192,7 +192,7 @@
             <div class="relative z-10 flex shrink-0 items-stretch max-big:self-stretch big:self-center max-mid:w-fit max-mid:flex-col mid:grid mid:auto-cols-fr mid:grid-flow-col">
               <Button variant="default" href="{base}/setlists/{sl.id}/stage" class="h-auto min-h-10 w-full gap-0.5 big:h-10 rounded-lg border-0 px-2 font-semibold mid:max-big:min-w-16 mid:max-big:px-0 mid:max-big:text-glyph max-mid:flex-1 max-mid:not-last:rounded-b-none mid:not-last:rounded-r-none" aria-label={$t.setlists.stage} title={$t.setlists.stage}><span aria-hidden="true">{$t.setlists.stage.split(' ')[0]}</span><span class="mid:max-big:hidden" aria-hidden="true">{$t.setlists.stageShort}</span></Button>
               {#if $canWrite}
-                <Button variant="outline" class="h-auto min-h-10 w-full gap-0.5 big:h-10 rounded-lg border-0 px-2 font-semibold mid:max-big:min-w-16 mid:max-big:px-0 mid:max-big:text-glyph max-mid:flex-1 max-mid:rounded-t-none mid:rounded-l-none" onclick={() => setDeleteId(sl.id)}><span aria-hidden="true">🗑</span><span class="mid:max-big:hidden">{$t.song.remove}</span></Button>
+                <Button write variant="outline" class="h-auto min-h-10 w-full gap-0.5 big:h-10 rounded-lg border-0 px-2 font-semibold mid:max-big:min-w-16 mid:max-big:px-0 mid:max-big:text-glyph max-mid:flex-1 max-mid:rounded-t-none mid:rounded-l-none" onclick={() => setDeleteId(sl.id)}><span aria-hidden="true">🗑</span><span class="mid:max-big:hidden">{$t.song.remove}</span></Button>
               {/if}
             </div>
           </Card.Root>

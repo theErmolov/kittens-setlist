@@ -340,21 +340,21 @@
     <Dialog.Footer class="mx-0 mb-0 shrink-0 flex-row items-center justify-between mid:justify-between rounded-none border-t border-border bg-transparent p-0 pt-3">
       <div class="flex gap-2">
         {#if ondelete}
-          <IconButton icon="🗑" label={$t.song.remove} class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('delete')} />
+          <IconButton write icon="🗑" label={$t.song.remove} class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('delete')} />
         {/if}
         {#if onaddtosetlist}
-          <IconButton icon="📋" label={$t.addToSetlist.title} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => { onaddtosetlist!(); closeModal(); }} />
+          <IconButton write icon="📋" label={$t.addToSetlist.title} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => { onaddtosetlist!(); closeModal(); }} />
         {/if}
         {#if !personalOnly && mode === 'backlog' && song?.id}
-          <IconButton icon={$draftStore.archived ? '📤' : '📦'} label={$draftStore.archived ? $t.song.unarchive : $t.song.archive} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={toggleArchive} />
+          <IconButton write icon={$draftStore.archived ? '📤' : '📦'} label={$draftStore.archived ? $t.song.unarchive : $t.song.archive} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={toggleArchive} />
         {/if}
         {#if onremove}
-          <Button variant="outline" size="lg" class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('remove')} title={$t.song.removeFromSetlist}>{$t.song.removeFromSetlist}</Button>
+          <Button write variant="outline" size="lg" class="text-muted-foreground hover:border-danger hover:text-danger" onclick={() => actions.setConfirm('remove')} title={$t.song.removeFromSetlist}>{$t.song.removeFromSetlist}</Button>
         {/if}
       </div>
       <div class="flex gap-2">
         <Button variant="outline" size="lg" onclick={closeModal}>{$t.song.cancel}</Button>
-        <Button size="lg" disabled={$saving} onclick={async () => { if (await handleSave()) closeModal(); }}>{$t.song.save}</Button>
+        <Button write size="lg" disabled={$saving} onclick={async () => { if (await handleSave()) closeModal(); }}>{$t.song.save}</Button>
       </div>
     </Dialog.Footer>
   </Dialog.Content>

@@ -48,7 +48,7 @@
   {/snippet}
   {#snippet end()}
     <NavigationMenu.Item><IconButton text={$t.backlog.filterBtn} icon="🎛️" label={$t.backlog.filterBtn} class={toolbarFilterPressed} pressed={$barOpen} expanded={$barOpen} onpressedchange={() => actions.toggleBarOpen()} /></NavigationMenu.Item>
-    {#if $canWrite}<NavigationMenu.Item><IconButton text={$t.backlog.addSong.replace(/^\+\s*/, '')} variant="default" icon="➕" label={$t.backlog.addSong}  onclick={() => actions.setShowAddModal(true)} /></NavigationMenu.Item>{/if}
+    {#if $canWrite}<NavigationMenu.Item><IconButton write text={$t.backlog.addSong.replace(/^\+\s*/, '')} variant="default" icon="➕" label={$t.backlog.addSong}  onclick={() => actions.setShowAddModal(true)} /></NavigationMenu.Item>{/if}
   {/snippet}
 </PageControls>
 

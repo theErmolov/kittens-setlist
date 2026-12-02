@@ -20,7 +20,8 @@ worker.addEventListener('install', (event) => {
 		await cache.addAll(ASSETS);
 	}
 
-	event.waitUntil(addFilesToCache());
+	// A new app version takes over at once (not when the last tab closes): its `activate` below drops the previous version's files, so nothing old stays on the device.
+	event.waitUntil(addFilesToCache().then(() => worker.skipWaiting()));
 });
 
 worker.addEventListener('activate', (event) => {
@@ -31,12 +32,14 @@ worker.addEventListener('activate', (event) => {
 		}
 	}
 
-	event.waitUntil(deleteOldCaches());
+	event.waitUntil(deleteOldCaches().then(() => worker.clients.claim()));
 });
 
 worker.addEventListener('fetch', (event) => {
 	// ignore POST requests etc
 	if (event.request.method !== 'GET') return;
+	// The app (this origin) is cached here; API data is not: TanStack Query keeps it (src/lib/query/persist.ts), per user and dropped on logout.
+	if (new URL(event.request.url).origin !== location.origin) return;
 
 	async function respond() {
 		const url = new URL(event.request.url);

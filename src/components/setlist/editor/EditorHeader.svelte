@@ -74,7 +74,7 @@
     {#snippet end()}
       <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.editor.filter)} icon="🎛️" label={$t.editor.filter} class={toolbarFilterPressed} pressed={$filterOpen || data.isFiltered} onpressedchange={() => actions.toggleFilterOpen()} /></NavigationMenu.Item>
       {#if $canWrite}
-        <NavigationMenu.Item class="max-mid:hidden"><IconButton text={stripLeadingEmoji($t.common.dragMode)} icon="⠿" label={$t.common.dragMode} class={toolbarFilterPressed} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} /></NavigationMenu.Item>
+        <NavigationMenu.Item class="max-mid:hidden"><IconButton write text={stripLeadingEmoji($t.common.dragMode)} icon="⠿" label={$t.common.dragMode} class={toolbarFilterPressed} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} /></NavigationMenu.Item>
       {/if}
       {#if $canWrite}<NavigationMenu.Item><EditorActionsMenu /></NavigationMenu.Item>{/if}
       <NavigationMenu.Item class="flex gap-2"><EditorMetaButtons /></NavigationMenu.Item>
@@ -118,7 +118,7 @@
     </div>
     <Dialog.Footer class="max-mid:mt-auto">
       <Button variant="outline" onclick={() => actions.cancelEditMeta()}>{$t.editor.cancel}</Button>
-      <Button onclick={() => actions.saveMeta()} disabled={!$draftMeta.name.trim()}>{$t.editor.save}</Button>
+      <Button write onclick={() => actions.saveMeta()} disabled={!$draftMeta.name.trim()}>{$t.editor.save}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

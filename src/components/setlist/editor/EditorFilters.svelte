@@ -54,7 +54,7 @@
   <div class="flex justify-end gap-2">
     <IconButton icon="🎛️" label={$t.editor.filter} class={pressedOn} pressed={$filterOpen || data.isFiltered} onpressedchange={() => actions.toggleFilterOpen()} />
     {#if $canWrite}
-      <IconButton icon="⠿" label={$t.common.dragMode} class={pressedOn} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} />
+      <IconButton write icon="⠿" label={$t.common.dragMode} class={pressedOn} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()} />
     {/if}
   </div>
   <div>{#if $canWrite}<EditorActionsMenu />{/if}</div>

@@ -84,7 +84,7 @@
       {/if}
       <span class="flex-1 text-small text-muted-foreground">{$t.addSongs.selected($selected.size)}</span>
       <Button variant="outline" onclick={onclose}>{$t.addSongs.cancel}</Button>
-      <Button class="font-semibold" onclick={handleAdd} disabled={$selected.size === 0}>
+      <Button write class="font-semibold" onclick={handleAdd} disabled={$selected.size === 0}>
         {$t.addSongs.addBtn($selected.size)}
       </Button>
     </Dialog.Footer>

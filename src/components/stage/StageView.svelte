@@ -9,6 +9,7 @@
   import type { Song } from '$lib/types';
   import { base } from '$app/paths';
   import { t } from '$lib/i18n';
+  import { online, OFFLINE_ICON } from '$lib/online';
   import { pressedOn } from '../setlist/classes';
   import IconButton from '$components/shared/IconButton.svelte';
   import { Badge } from '$components/ui/badge';
@@ -62,6 +63,8 @@
       <IconButton icon="←" label={backLabel} href={backHref} />
       {@render title()}
       {@render meta?.()}
+      <!-- One offline icon next to the clock for the whole page (the controls that need a connection are dimmed and inert). -->
+      {#if !$online}<span class="shrink-0 text-lead leading-none max-mid:self-start" role="img" aria-label={$t.common.offline} title={$t.common.offline}>{OFFLINE_ICON}</span>{/if}
       <IconButton icon="🎛️" label={$t.stage.filters} text={$t.stage.filters} class="no-tint relative shrink-0 {mobileBar ? 'hidden min-mid:inline-flex' : 'inline-flex'} {pressedOn}" pressed={filterOpen || filterActive} expanded={filterOpen} onpressedchange={() => ontogglefilter()}>
         {#if filterCount > 0}<Badge class="absolute top-0 right-0 h-4 min-w-4 justify-center px-1 text-micro">{filterCount}</Badge>{/if}
       </IconButton>

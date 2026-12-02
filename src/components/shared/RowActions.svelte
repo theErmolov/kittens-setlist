@@ -12,6 +12,7 @@
   import { useStore } from '$lib/store/bridge';
   import { noteStore } from '$lib/store/shell';
   import { t } from '$lib/i18n';
+  import { online, OFFLINE_ICON } from '$lib/online';
   import { cn, stripLeadingEmoji } from '$lib/utils';
 
   export interface RowAction {
@@ -24,6 +25,8 @@
     primary?: boolean;
     disabled?: boolean;
     separatorBefore?: boolean;
+    /** Saves or changes data: without a connection the item is disabled and shows the offline icon. */
+    write?: boolean;
   }
 
   let { actions, label, class: className, disabled = false, drawer = false, icon = '🔧', variant = 'outline', text, inline = false, showText = false }: {
@@ -49,7 +52,10 @@
   // Some i18n labels start with their own emoji («🎤 Сцена»); the item already shows its icon, so drop a leading emoji from the text.
   /** Small and mid screens: the actions open in a bottom drawer instead of a dropdown menu. */
   const narrow = useStore(noteStore, s => s.narrow);
-  const visible = $derived(actions.filter(a => a.label).map(a => ({ ...a, label: stripLeadingEmoji(a.label) })));
+  const visible = $derived(actions.filter(a => a.label).map(a => {
+    const blocked = a.write && !$online;
+    return { ...a, label: stripLeadingEmoji(a.label), disabled: a.disabled || blocked, ...(blocked ? { icon: OFFLINE_ICON } : {}) };
+  }));
 </script>
 
 {#if visible.length && inline && !$narrow && !drawer}
@@ -85,7 +91,7 @@
           {#if action.separatorBefore}<div class="my-1 h-px bg-border" role="separator"></div>{/if}
           {#if action.href}
             <a href={action.href} class="flex h-12 items-center gap-3 rounded-lg px-3 text-base no-underline hover:bg-accent {action.destructive ? 'text-destructive' : action.primary ? 'font-semibold text-primary-ink' : 'text-foreground'}">
-              {#if action.icon}<span aria-hidden="true" class="w-6 text-center text-lg">{action.icon}</span>{/if}<span>{action.label}</span>
+              {#if action.icon}{#key action.icon}<span aria-hidden="true" class="w-6 text-center text-lg">{action.icon}</span>{/key}{/if}<span>{action.label}</span>
             </a>
           {:else}
             <Drawer.Close
@@ -93,7 +99,7 @@
               class="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base hover:bg-accent disabled:opacity-50 {action.destructive ? 'text-destructive' : action.primary ? 'font-semibold text-primary-ink' : 'text-foreground'}"
               onclick={() => action.onselect?.()}
             >
-              {#if action.icon}<span aria-hidden="true" class="w-6 text-center text-lg">{action.icon}</span>{/if}<span>{action.label}</span>
+              {#if action.icon}{#key action.icon}<span aria-hidden="true" class="w-6 text-center text-lg">{action.icon}</span>{/key}{/if}<span>{action.label}</span>
             </Drawer.Close>
           {/if}
         {/each}
@@ -126,10 +132,10 @@
         >
           {#if action.href}
             <a href={action.href} class="flex w-full items-center gap-2.5 whitespace-nowrap">
-              {#if action.icon}<span aria-hidden="true" class="w-5 text-center">{action.icon}</span>{/if}<span>{action.label}</span>
+              {#if action.icon}{#key action.icon}<span aria-hidden="true" class="w-5 text-center">{action.icon}</span>{/key}{/if}<span>{action.label}</span>
             </a>
           {:else}
-            {#if action.icon}<span aria-hidden="true" class="w-5 text-center">{action.icon}</span>{/if}<span>{action.label}</span>
+            {#if action.icon}{#key action.icon}<span aria-hidden="true" class="w-5 text-center">{action.icon}</span>{/key}{/if}<span>{action.label}</span>
           {/if}
         </DropdownMenu.Item>
       {/each}

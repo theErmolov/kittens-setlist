@@ -40,6 +40,7 @@ const strings = {
       expandComment: 'Show more',
       collapseComment: 'Collapse',
       commentSaveFailed: 'Could not save. Please try again.',
+      offline: 'Offline',
     },
     nav: {
       backlog: 'Catalog',
@@ -352,6 +353,7 @@ const strings = {
       expandComment: 'Показать больше',
       collapseComment: 'Свернуть',
       commentSaveFailed: 'Не удалось сохранить. Попробуйте ещё раз.',
+      offline: 'Нет сети',
     },
     nav: {
       backlog: 'Каталог',

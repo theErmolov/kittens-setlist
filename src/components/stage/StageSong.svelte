@@ -3,6 +3,7 @@
   import IconButton from '$components/shared/IconButton.svelte';
   import type { Song, SetlistEntry } from '$lib/types';
   import { t } from '$lib/i18n';
+  import { online } from '$lib/online';
   import { createQuery } from '@tanstack/svelte-query';
   import { musiciansQuery } from '$lib/query/queries';
   import { useStageMark } from '$lib/query/stage';
@@ -26,12 +27,13 @@
   const markMut = useStageMark(() => stageStore.getState().setlistId);
   const selectedMusicianStore = useStore(stageStore, s => s.selectedMusician);
   const canMark = stageCanMark;
+  const markable = $derived($canMark && $online); // marking a song as played changes data
 
   let musicians = $derived(musiciansQ.data ?? []);
   let selectedMusician = $derived($selectedMusicianStore);
 
   function ontoggle() {
-    if (!$canMark || !entry.songId) return;
+    if (!markable || !entry.songId) return;
     markMut.mark({ kind: 'song', songId: entry.songId });
   }
   function onlyricsclick() { stageStore.getState().setLyricsSong(entry.songId ?? null); }
@@ -59,7 +61,7 @@
   {position}
   {startTime}
   played={!!entry.played}
-  interactive={$canMark}
+  interactive={markable}
   onclick={ontoggle}
   onlyrics={onlyricsclick}
   actions={entry.personalComment ? noteButton : undefined}

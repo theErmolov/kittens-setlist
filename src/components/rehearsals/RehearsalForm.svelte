@@ -133,7 +133,7 @@
         {#if $error}<Alert variant="destructive" class="py-1.5"><AlertDescription>{$error}</AlertDescription></Alert>{/if}
         <div class="flex justify-end gap-2">
           <Button type="button" variant="outline" onclick={onclose} disabled={$busy}>{$rt.cancel}</Button>
-          <Button type="submit" class="font-semibold" disabled={$busy}>{$busy ? $rt.pending : $rt.save}</Button>
+          <Button write type="submit" class="font-semibold" disabled={$busy}>{$busy ? $rt.pending : $rt.save}</Button>
         </div>
       </Dialog.Footer>
     </form>

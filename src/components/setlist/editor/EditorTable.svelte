@@ -551,12 +551,12 @@
                   <Item.Root class="rounded-none border-0 px-2.5 py-2 text-small text-muted-foreground max-mid:flex-wrap">
                     <Item.Content class="max-mid:basis-full"><span class="whitespace-normal">{$t.editor.subsetHint}</span></Item.Content>
                     <Item.Actions class="hidden max-mid:flex">
-                      <Button variant="outline" onclick={() => actions.moveSubsetBy(item.subset.id, -1)} disabled={subsetPos(item.subset.id) <= 0}>{$t.editor.subsetUp}</Button>
-                      <Button variant="outline" onclick={() => actions.moveSubsetBy(item.subset.id, 1)} disabled={subsetPos(item.subset.id) >= subsetCount() - 1}>{$t.editor.subsetDown}</Button>
+                      <Button write variant="outline" onclick={() => actions.moveSubsetBy(item.subset.id, -1)} disabled={subsetPos(item.subset.id) <= 0}>{$t.editor.subsetUp}</Button>
+                      <Button write variant="outline" onclick={() => actions.moveSubsetBy(item.subset.id, 1)} disabled={subsetPos(item.subset.id) >= subsetCount() - 1}>{$t.editor.subsetDown}</Button>
                     </Item.Actions>
                     <Item.Actions class="max-mid:ml-auto">
-                      <Button variant="ghost" onclick={() => actions.dissolveSubset(item.subset.id)}>{$t.editor.subsetDissolve}</Button>
-                      <Button onclick={() => actions.finishSubsetEdit()} disabled={!$draftSubsetName.trim()}>{$t.editor.subsetDone}</Button>
+                      <Button write variant="ghost" onclick={() => actions.dissolveSubset(item.subset.id)}>{$t.editor.subsetDissolve}</Button>
+                      <Button write onclick={() => actions.finishSubsetEdit()} disabled={!$draftSubsetName.trim()}>{$t.editor.subsetDone}</Button>
                     </Item.Actions>
                   </Item.Root>
                 </Table.Cell>
@@ -610,7 +610,7 @@
                     onlyrics={() => actions.patch({ lyricsViewEntryId: entry.songId ?? null })}
                     rowActions={[
                       ...($currentUser?.status === 'approved' ? [{ icon: $canWrite ? '✏️' : '🤫', label: $canWrite ? $t.editor.editEntry : $t.common.personalComment, onselect: () => actions.patch({ editingEntryId: entry.songId ?? null }) }] : []),
-                      ...($canWrite ? [{ icon: '🗑', label: $activeSubsetId !== null && entry.subsetId === $activeSubsetId ? $t.editor.subsetRemove : $t.editor.remove, destructive: true, separatorBefore: true, onselect: () => handleRemoveClick(entry) }] : []),
+                      ...($canWrite ? [{ icon: '🗑', label: $activeSubsetId !== null && entry.subsetId === $activeSubsetId ? $t.editor.subsetRemove : $t.editor.remove, destructive: true, separatorBefore: true, write: true, onselect: () => handleRemoveClick(entry) }] : []),
                     ]}
                   >
                     {#snippet dragCell()}
@@ -660,6 +660,7 @@
                           <div class="flex flex-wrap items-center gap-2">
                             {#each [5, 10, 20, 30] as min}
                               <Button
+                                write
                                 variant={entry.breakMinutes === min ? 'default' : 'outline'}
                                 onclick={(e) => { e.stopPropagation(); handleUpdateBreak(entry.order, min); }}
                               >{$t.editor.minutes(min)}</Button>
@@ -686,7 +687,7 @@
                         <Item.Actions class="self-stretch">
                           <RowActions inline="bare" class="h-auto min-h-10 w-10 self-stretch rounded-none" actions={[
                             { icon: '✏️', label: $t.common.edit, onselect: () => actions.patch({ editingBreakOrder: entry.order }) },
-                            { icon: '🗑', label: $t.editor.remove, destructive: true, separatorBefore: true, onselect: () => handleRemoveBreak(entry.order) },
+                            { icon: '🗑', label: $t.editor.remove, destructive: true, separatorBefore: true, write: true, onselect: () => handleRemoveBreak(entry.order) },
                           ]} />
                         </Item.Actions>
                       {/if}

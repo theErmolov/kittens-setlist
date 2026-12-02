@@ -16,6 +16,7 @@
   import * as Popover from '$components/ui/popover';
   import { noteStore } from '$lib/store/shell';
   import { dragModeStore } from '$lib/store/drag';
+  import { online } from '$lib/online';
   import { onDestroy, untrack } from 'svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
@@ -57,7 +58,7 @@
   const sourceSetlist = (sourceId: string) => sourceQs.map(q => q.data).find(sl => sl?.id === sourceId);
   const queries = [rehearsalQ, setlistsQ, songsQ, musiciansQ];
   const loading = $derived(queries.some(q => q.isPending));
-  const loadFailed = $derived(!loading && queries.some(q => q.isError));
+  const loadFailed = $derived(!loading && queries.some(q => q.isError && q.data === undefined)); // a failed refresh keeps the data on screen
 
   detail.getState().reset();
   const { patch } = detail.getState();
@@ -122,6 +123,7 @@
         off: !activeAttendees.includes(name),
         label: `${name} · ${$t.song.progress}: ${item.song.title}`,
         onclick: anchor => pickLevel(key, name, anchor),
+        write: true,
       });
     }
     return cells;
@@ -144,7 +146,7 @@
   let cancelDrag: (() => void) | undefined;
   onDestroy(() => cancelDrag?.());
   function reorder(from: number, to: number) {
-    if (!rehearsal || busy || rehearsal.cancelled || filtering || from === to || to < 0 || to >= rehearsal.songs.length) return;
+    if (!rehearsal || busy || rehearsal.cancelled || !$online || filtering || from === to || to < 0 || to >= rehearsal.songs.length) return;
     const songs = [...displayedSongs];
     songs.splice(to, 0, songs.splice(from, 1)[0]);
     const next = { ...rehearsal, songs };
@@ -173,7 +175,7 @@
     });
   }
   function toggleReadinessOrder() {
-    if (!rehearsal || busy || rehearsal.cancelled || dragIndex !== null) return;
+    if (!rehearsal || busy || rehearsal.cancelled || !$online || dragIndex !== null) return;
     patch({ readinessFirst: !readinessFirst });
   }
   function startDrag(event: PointerEvent, index: number) {
@@ -244,7 +246,7 @@
     frame = requestAnimationFrame(scroll);
   }
   async function reload() {
-    if (!rehearsal) { if (loadFailed) queries.filter(q => q.isError).forEach(q => q.refetch()); else location.reload(); return; }
+    if (!rehearsal) { if (loadFailed) queries.filter(q => q.isError && q.data === undefined).forEach(q => q.refetch()); else location.reload(); return; }
     patch({ busy: true, error: '' });
     try { await orderQueue.pending; const fresh = (await rehearsalQ.refetch()).data; if (!fresh) throw new Error('reload'); setConfirmed(fresh); } catch { patch({ error: $rt.error }); }
     finally { patch({ busy: false }); }
@@ -274,7 +276,7 @@
     finally { patch({ busy: false }); }
   }
   async function togglePlayed(item: RehearsalSong) {
-    if (!rehearsal || busy || rehearsal.cancelled) return;
+    if (!rehearsal || busy || rehearsal.cancelled || !$online) return;
     const key = rehearsalSongKey(item);
     const songs = rehearsal.songs.map(song =>
       rehearsalSongKey(song) === key ? { ...song, played: !song.played } : song
@@ -302,7 +304,7 @@
     else { await persist(draft); patch({ showForm: false }); }
   }
   function pickLevel(key: string, name: string, anchor: HTMLElement) {
-    if (busy || rehearsal?.cancelled || !activeAttendees.includes(name)) return;
+    if (busy || !$online || rehearsal?.cancelled || !activeAttendees.includes(name)) return;
     const open = st().levelPicker;
     if (open?.key === key && open.name === name) return patch({ levelPicker: null });
     patch({ levelPicker: { key, name, anchor } });
@@ -368,14 +370,14 @@
 
 
 {#snippet dragBtn()}
-  <span class="inline-flex" title={filtering ? $rt.filterDragHint : undefined}><IconButton text={$t.common.dragMode} icon="⠿" label={$t.common.dragMode} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()}  disabled={busy || !rehearsal || rehearsal.cancelled || rehearsal.songs.length < 2 || dragIndex !== null || filtering} /></span>
+  <span class="inline-flex" title={filtering ? $rt.filterDragHint : undefined}><IconButton write text={$t.common.dragMode} icon="⠿" label={$t.common.dragMode} pressed={$dragEnabled} onpressedchange={() => dragModeStore.getState().toggle()}  disabled={busy || !rehearsal || rehearsal.cancelled || rehearsal.songs.length < 2 || dragIndex !== null || filtering} /></span>
 {/snippet}
 {#snippet actionsMenu()}
   <RowActions inline showText disabled={busy} actions={[
     { icon: '✏️', label: $rt.edit, onselect: () => patch({ repeating: false, showForm: true }) },
-    { icon: '🔁', label: $rt.repeat, onselect: () => patch({ repeating: true, showForm: true }) },
-    { icon: rehearsal!.cancelled ? '↩️' : '🚫', label: rehearsal!.cancelled ? $rt.restore : $rt.cancelSession, onselect: toggleCancelled },
-    { icon: '🗑️', label: $rt.delete, destructive: true, separatorBefore: true, onselect: () => patch({ confirm: 'delete' }) },
+    { icon: '🔁', label: $rt.repeat, write: true, onselect: () => patch({ repeating: true, showForm: true }) },
+    { icon: rehearsal!.cancelled ? '↩️' : '🚫', label: rehearsal!.cancelled ? $rt.restore : $rt.cancelSession, write: true, onselect: toggleCancelled },
+    { icon: '🗑️', label: $rt.delete, destructive: true, separatorBefore: true, write: true, onselect: () => patch({ confirm: 'delete' }) },
   ]} />
 {/snippet}
 
@@ -447,7 +449,7 @@
       song={item.song}
       position={sortedSongs.indexOf(item) + 1}
       played={!!item.played}
-      interactive={editable && !busy}
+      interactive={editable && !busy && $online}
       onclick={() => togglePlayed(item)}
       titleLabel={`${item.played ? $rt.markUndone : $rt.markDone}: ${item.song.title}`}
       onlyrics={() => patch({ lyricsKey: songKey })}
@@ -460,7 +462,7 @@
       rowProps={{ 'data-rehearsal-index': index }}
     >
       {#snippet lead()}
-        {#if $dragEnabled && !filtering}<Button variant="ghost" size="icon" class="drag-handle h-6 w-full min-mid:h-5 cursor-grab touch-none rounded-none text-inherit hover:bg-transparent hover:text-primary-ink active:cursor-grabbing disabled:cursor-default" aria-label={`${$rt.drag}: ${item.song.title}`} title={$rt.drag} disabled={busy || rehearsal!.cancelled} onclick={e => e.stopPropagation()} onpointerdown={event => startDrag(event, index)} onkeydown={event => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); event.stopPropagation(); reorder(index, index + (event.key === 'ArrowUp' ? -1 : 1)); } }}>⠿</Button>{/if}
+        {#if $dragEnabled && !filtering}<Button variant="ghost" size="icon" class="drag-handle h-6 w-full min-mid:h-5 cursor-grab touch-none rounded-none text-inherit hover:bg-transparent hover:text-primary-ink active:cursor-grabbing disabled:cursor-default" aria-label={`${$rt.drag}: ${item.song.title}`} title={$rt.drag} disabled={busy || rehearsal!.cancelled || !$online} onclick={e => e.stopPropagation()} onpointerdown={event => startDrag(event, index)} onkeydown={event => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); event.stopPropagation(); reorder(index, index + (event.key === 'ArrowUp' ? -1 : 1)); } }}>⠿</Button>{/if}
       {/snippet}
       {#snippet comment()}
         <!-- Two comments: the song's setlist/catalog comment (read-only here) and this rehearsal's note (editable), plus hints. -->
@@ -477,7 +479,7 @@
         {#if personal}<IconButton class={noteBtn} variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); patch({ levelPicker: null, noteKey: songKey }); }} />{/if}
       {/snippet}
       {#snippet endActions()}
-        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
+        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, write: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
       {/snippet}
     </StageRow>
   {/snippet}

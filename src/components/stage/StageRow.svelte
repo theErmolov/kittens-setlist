@@ -12,6 +12,7 @@
   import { Badge } from '$components/ui/badge';
   import * as Item from '$components/ui/item';
   import { t } from '$lib/i18n';
+  import { online } from '$lib/online';
   import { cn, sortInstruments, INSTRUMENT_ICONS } from '$lib/utils';
   import type { Instrument, Song } from '$lib/types';
 
@@ -25,6 +26,8 @@
     /** Not coming (rehearsal): greyed out and inert. */
     off?: boolean;
     guest?: boolean;
+    /** Clicking it changes data (rehearsal: the musician's level): without a connection it is inert (the page header shows the offline icon). */
+    write?: boolean;
     plain?: boolean;
     label?: string;
     onclick?: (anchor: HTMLElement) => void;
@@ -105,7 +108,7 @@
   tabindex={interactive ? 0 : undefined}
   aria-pressed={interactive ? played : undefined}
   aria-label={interactive ? titleLabel : undefined}
-  onclick={() => ontoggle?.()}
+  onclick={() => { if (interactive) ontoggle?.(); }}
   onkeydown={(e) => { if (interactive && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ontoggle?.(); } }}
   {...rowProps}
 >
@@ -172,6 +175,8 @@
   <div class={cn("col-span-2 col-start-2 row-start-3 flex min-mid:col-span-1 min-mid:col-start-4 min-mid:row-start-1 min-mid:items-center min-mid:gap-2 min-mid:px-3 min-mid:py-0.5", compactComment && "min-mid:max-big:col-start-3")}>
     <div class="grid min-w-0 flex-1 grid-cols-3 gap-x-1 gap-y-px px-1.5 pt-0 pb-1 text-small text-muted-foreground min-mid:p-0">
       {#each cells as cell (cell.name)}
+        {@const blocked = !!cell.write && !$online}
+        {@const locked = !!cell.off || blocked}
         {@const cls = cn(
           'w-full min-w-0 justify-start gap-1 border-0 bg-transparent px-1.5 py-px pl-0.75 text-small font-normal',
           !cell.plain && !cell.tone && cell.instruments.length > 0 && (cell.highlight ? 'bg-stage-person-hi font-semibold text-stage-person-hi-ink' : 'bg-stage-person-bg text-stage-person-ink'),
@@ -180,6 +185,7 @@
           cell.guest && 'border border-dashed border-border',
           cell.onclick && 'min-h-7 cursor-pointer hover:brightness-95',
           cell.off && 'pointer-events-none opacity-40 grayscale',
+          blocked && !cell.off && 'pointer-events-none', // inert offline, but not dimmed
         )}
         {#snippet body()}
           {#if cell.instruments.length}<span class="flex shrink-0 flex-row flex-nowrap items-center gap-px text-[1.17rem] leading-[1.1]">
@@ -191,12 +197,12 @@
           <Badge
             variant="secondary"
             role="button"
-            tabindex={cell.off ? -1 : 0}
-            aria-disabled={cell.off}
+            tabindex={locked ? -1 : 0}
+            aria-disabled={locked}
             aria-label={cell.label}
             class={cls}
-            onclick={(e: MouseEvent) => { e.stopPropagation(); if (!cell.off) cell.onclick?.(e.currentTarget as HTMLElement); }}
-            onkeydown={(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && !cell.off) { e.preventDefault(); e.stopPropagation(); cell.onclick?.(e.currentTarget as HTMLElement); } }}
+            onclick={(e: MouseEvent) => { e.stopPropagation(); if (!locked) cell.onclick?.(e.currentTarget as HTMLElement); }}
+            onkeydown={(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); e.stopPropagation(); cell.onclick?.(e.currentTarget as HTMLElement); } }}
           >{@render body()}</Badge>
         {:else if cell.plain}
           <span class={cn(cls, "inline-flex items-center")}>{@render body()}</span>

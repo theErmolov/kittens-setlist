@@ -1,7 +1,7 @@
 /**
  * Read queries for every backend resource. Components call
  * `createQuery(() => songsQuery())` (or `createQuery(() => setlistQuery(id))`);
- * module code uses `queryClient.fetchQuery(...)`. Keys are the single source of
+ * module code uses `queryClient.query(...)`. Keys are the single source of
  * truth for invalidation — mutations in `$lib/query/*` use the same keys.
  */
 import { queryOptions } from '@tanstack/svelte-query';

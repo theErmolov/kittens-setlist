@@ -38,8 +38,8 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache(),
   defaultOptions: {
     queries: {
-      // In-memory only: everything stays cached until the tab is closed or reloaded. Data is
-      // refreshed solely by explicit invalidation (own mutations, server push, live-view polls).
+      // Everything stays cached for the whole session (and, for the catalog, on the device across reloads: `persist.ts`, which marks it
+      // stale after a restore). Data is refreshed solely by explicit invalidation (own mutations, server push, live-view polls).
       staleTime: Infinity,
       gcTime: Infinity,
       retry: (failureCount, err) => !isAuthError(err) && failureCount < 1,

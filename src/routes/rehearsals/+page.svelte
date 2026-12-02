@@ -43,7 +43,7 @@
   const queries = [rehearsalsQ, setlistsQ, musiciansQ, songsQ];
   const rehearsals = $derived(rehearsalsQ.data ?? []);
   const loading = $derived(!browser || queries.some(q => q.isPending));
-  const error = $derived(!loading && queries.some(q => q.isError) ? $rt.error : '');
+  const error = $derived(!loading && queries.some(q => q.isError && q.data === undefined) ? $rt.error : '');
   const upcoming = $derived(rehearsals.filter(r => isUpcoming(r)).sort((a,b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)));
   const daySessions = $derived(rehearsals.filter(r => r.date === $selectedDate).sort((a,b) => a.startTime.localeCompare(b.startTime)));
   let handledNew = false;
@@ -62,7 +62,7 @@
     const past = rehearsals.filter(r => !isUpcoming(r)).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
     prefetchRehearsals(upcoming.map(r => r.id), past.map(r => r.id));
   });
-  function load() { queries.filter(q => q.isError).forEach(q => q.refetch()); }
+  function load() { queries.filter(q => q.isError && q.data === undefined).forEach(q => q.refetch()); }
   function plan() { openNew({ date: $selectedDate ?? undefined }); }
   async function save(draft: RehearsalDraft) { const rehearsal = await createMut.mutateAsync({ draft }); await goto(`${base}/rehearsals/${rehearsal.id}`); }
   function closeForm() { closeNew(); if (page.url.searchParams.has('new')) goto(`${base}/rehearsals`, { replaceState: true, noScroll: true }); }
@@ -77,12 +77,12 @@
   {/snippet}
   {#snippet end()}
     <PageControlsDivider />
-    <NavigationMenu.Item class="min-w-0"><ReminderPreferences /></NavigationMenu.Item><NavigationMenu.Item><IconButton text={$rt.new.replace(/^\+\s*/, '')} icon="➕" variant="default" label={$rt.new}  onclick={plan} disabled={loading || !!error} /></NavigationMenu.Item>{/snippet}
+    <NavigationMenu.Item class="min-w-0"><ReminderPreferences /></NavigationMenu.Item><NavigationMenu.Item><IconButton write text={$rt.new.replace(/^\+\s*/, '')} icon="➕" variant="default" label={$rt.new}  onclick={plan} disabled={loading || !!error} /></NavigationMenu.Item>{/snippet}
 </PageControls>
 </div>
 <div class="fixed inset-x-0 bottom-0 z-40 hidden safe-bar grid-cols-[1fr_auto_1fr] items-center gap-2 border-t bg-card px-3 max-mid:grid">
   <span></span>
-  <IconButton variant="default" icon="➕" label={$rt.new} onclick={plan} disabled={loading || !!error} />
+  <IconButton write variant="default" icon="➕" label={$rt.new} onclick={plan} disabled={loading || !!error} />
   <div class="flex justify-start"><ReminderPreferences /></div>
 </div>
 {/if}

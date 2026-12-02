@@ -330,8 +330,8 @@
       {#if activeFilterCount > 0}<Badge class="absolute top-0 right-0 h-4 min-w-4 justify-center px-1 text-micro">{activeFilterCount}</Badge>{/if}
     </IconButton>
     {#if $canWrite}
-      <IconButton variant="default" icon="➕" label={$t.backlog.addSong} onclick={() => actions.setShowAddModal(true)} />
-      <IconButton class={onClass} icon="📋" label={$t.backlog.addMode} pressed={$additionMode} onpressedchange={() => actions.toggleAdditionMode()} />
+      <IconButton write variant="default" icon="➕" label={$t.backlog.addSong} onclick={() => actions.setShowAddModal(true)} />
+      <IconButton write class={onClass} icon="📋" label={$t.backlog.addMode} pressed={$additionMode} onpressedchange={() => actions.toggleAdditionMode()} />
     {/if}
   </div>
   {/if}
@@ -373,6 +373,7 @@
           {#each openSetlists as sl}
             {@const inSetlist = sl.songIds.includes(pickSong.id)}
             <Button
+              write
               variant="outline"
               class="w-full justify-between px-3.5 text-body-lg {inSetlist ? 'border-primary bg-primary/10 hover:bg-primary/20' : ''}"
               onclick={() => handlePickSetlist(sl)}

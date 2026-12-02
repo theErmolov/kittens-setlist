@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { online } from '$lib/online';
   import { untrack } from 'svelte';
   import { Textarea } from '$components/ui/textarea';
   import { t } from '$lib/i18n';
@@ -44,6 +45,7 @@
   rows={1}
   class="{showLinks ? 'hidden' : 'block'} field-sizing-content min-h-6 w-full resize-none rounded-none border-0 border-b border-dashed bg-transparent px-0 py-0 text-base leading-6 italic shadow-none transition-colors placeholder:opacity-50 focus-visible:border-primary focus-visible:ring-0 mid:text-body-lg mid:text-body-lg {className}"
   value={$value}
+  readonly={!$online}
   oninput={(e) => setValue(e.currentTarget.value)}
   placeholder={$t.common.commentPlaceholder}
   draggable="false"
@@ -52,5 +54,5 @@
   ondragstart={(e) => { e.stopPropagation(); e.preventDefault(); }}
   onkeydown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); } }}
   onfocus={() => setFocused(true)}
-  onblur={() => { setFocused(false); const v = draft.getState().value; if (v !== (initial ?? '')) onsave(v); }}
+  onblur={() => { setFocused(false); const v = draft.getState().value; if (v !== (initial ?? '') && $online) onsave(v); }}
 />

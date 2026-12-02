@@ -21,8 +21,8 @@
 <ButtonRow justify="end" class="min-mid:h-full">
   {#if !$narrow && $canWrite}
     <IconButton icon="✏️" label={$t.song.editTitle} class={flat} onclick={(e) => { e.stopPropagation(); store.setEditingSong(song.id); }} />
-    <IconButton icon="📋" label={$t.addToSetlist.title} class={flat} onclick={(e) => { e.stopPropagation(); store.requestAdd(song.id); }} />
-    <IconButton icon="🗑️" label={$t.song.remove} class="{flat} hover:text-destructive" onclick={(e) => { e.stopPropagation(); store.requestDelete(song.id); }} />
+    <IconButton write icon="📋" label={$t.addToSetlist.title} class={flat} onclick={(e) => { e.stopPropagation(); store.requestAdd(song.id); }} />
+    <IconButton write icon="🗑️" label={$t.song.remove} class="{flat} hover:text-destructive" onclick={(e) => { e.stopPropagation(); store.requestDelete(song.id); }} />
   {:else}
     <RowActions drawer class="min-mid:h-full min-mid:rounded-none" actions={songActions(song, $t, $canWrite)} />
   {/if}

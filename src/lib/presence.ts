@@ -92,7 +92,7 @@ export class PresenceController {
   private async tick(): Promise<void> {
     if (this.stopped || document.hidden) return;
     try {
-      await queryClient.fetchQuery(presenceHeartbeatQuery(this.room, getPresenceClientId()));
+      await queryClient.query(presenceHeartbeatQuery(this.room, getPresenceClientId()));
     } catch (err) {
       // Old backend (no route) or network blip — don't suppress polling (the query is now in error state, so `lastOk` is false).
       // 401/403: the token can't use presence — stop heartbeating instead of retrying forever.

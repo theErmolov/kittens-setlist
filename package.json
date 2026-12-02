@@ -34,7 +34,8 @@
 		"vite": "^7.3.1"
 	},
 	"dependencies": {
-		"@tanstack/svelte-query": "^6.4.1",
+		"@tanstack/svelte-query": "^6.4.7",
+		"@tanstack/svelte-query-persist-client": "^6.4.7",
 		"@tanstack/table-core": "^8.21.3",
 		"@twemoji/api": "^17.0.2",
 		"clsx": "^2.1.1",

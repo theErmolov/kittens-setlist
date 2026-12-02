@@ -69,14 +69,14 @@
         <Textarea class="my-1 min-h-16 resize-y bg-control-bg text-base mid:text-body" value={$ui.draft} oninput={e => patch({ draft: e.currentTarget.value })} maxlength={4000} rows={3} disabled={saving} />
       </label>
       <div class="actions">
-        <Button size="sm" disabled={saving} onclick={save}>{saving ? '…' : $t.editor.save}</Button>
+        <Button write size="sm" disabled={saving} onclick={save}>{saving ? '…' : $t.editor.save}</Button>
         <Button size="sm" variant="outline" disabled={saving} onclick={() => patch({ editing: false, failed: false })}>{$t.editor.cancel}</Button>
       </div>
       {#if failed}<span class="error" role="alert">{$t.common.commentSaveFailed}</span>{/if}
     {:else}
       {#if value}<div {@attach measureOverflow} class="text" class:compact class:collapsed={long && !expanded} class:mobile-collapsed={mobileCollapsible && !expanded} class:single-line-collapsed={singleLineCollapsible && !expanded} class:clamp-small={preview || (mobileCollapsible && !expanded)}><span class="label" title={label}>{#if icon}<span aria-label={label} role="img">{icon}</span>{:else}{label}: {/if}</span><LinkifiedText text={value} /></div>{/if}
       {#if canExpand}<Button variant="ghost" size="xs" class="edit px-0 text-small font-normal text-muted-foreground hover:bg-transparent" aria-expanded={expanded} onclick={(e) => { e.stopPropagation(); patch({ expanded: !expanded }); }}>{expanded ? $t.common.collapseComment : $t.common.expandComment}</Button>{/if}
-      {#if onsave}<Button variant="ghost" size="xs" class="edit px-0 text-small font-normal text-muted-foreground hover:bg-transparent" onclick={() => patch({ draft: value, editing: true, failed: false })}>{value ? $t.common.edit : $t.common.addComment}{#if !mobileCollapsible && !singleLineCollapsible} · {label}{/if}</Button>{/if}
+      {#if onsave}<Button write variant="ghost" size="xs" class="edit px-0 text-small font-normal text-muted-foreground hover:bg-transparent" onclick={() => patch({ draft: value, editing: true, failed: false })}>{value ? $t.common.edit : $t.common.addComment}{#if !mobileCollapsible && !singleLineCollapsible} · {label}{/if}</Button>{/if}
     {/if}
   </div>
 {/if}

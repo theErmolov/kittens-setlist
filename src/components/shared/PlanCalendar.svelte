@@ -12,7 +12,7 @@
   import type { Rehearsal, SetlistMeta } from '$lib/types';
   import { lang, t } from '$lib/i18n';
   import { rehearsalText as rt } from '$lib/rehearsalI18n';
-  import { canAccessRehearsals } from '$lib/auth';
+  import { canAccessRehearsalsEarly } from '$lib/auth';
   import { rehearsalsQuery, setlistsQuery } from '$lib/query/queries';
   import { setlistEmojis } from '$lib/setlistEmoji';
   import { useStore } from '$lib/store/bridge';
@@ -27,18 +27,18 @@
   type Item = { kind: 'setlist'; setlist: SetlistMeta } | { kind: 'rehearsal'; rehearsal: Rehearsal };
 
   const setlistsQ = createQuery(() => setlistsQuery());
-  const rehearsalsQ = createQuery(() => ({ ...rehearsalsQuery(), enabled: $canAccessRehearsals }));
+  const rehearsalsQ = createQuery(() => ({ ...rehearsalsQuery(), enabled: $canAccessRehearsalsEarly }));
   const selectedDate = useStore(calendarStore, s => s.selectedDate);
   const month = useStore(calendarStore, s => s.month);
   const { selectDay, clearDay, goToday, setMonth } = calendarStore.getState();
 
   // Until both lists are in, the calendar is dimmed and inert, with the cat spinning over it.
-  const loading = $derived(setlistsQ.isPending || ($canAccessRehearsals && rehearsalsQ.isPending));
+  const loading = $derived(setlistsQ.isPending || ($canAccessRehearsalsEarly && rehearsalsQ.isPending));
   const emojiOf = $derived(setlistEmojis(setlistsQ.data ?? []));
   const items = $derived.by(() => {
     const byDate: Record<string, Item[]> = {};
     for (const setlist of setlistsQ.data ?? []) if (setlist.date) (byDate[setlist.date] ??= []).push({ kind: 'setlist', setlist });
-    for (const rehearsal of $canAccessRehearsals ? (rehearsalsQ.data ?? []) : []) (byDate[rehearsal.date] ??= []).push({ kind: 'rehearsal', rehearsal });
+    for (const rehearsal of $canAccessRehearsalsEarly ? (rehearsalsQ.data ?? []) : []) (byDate[rehearsal.date] ??= []).push({ kind: 'rehearsal', rehearsal });
     return byDate;
   });
   // Keep the calendar on the month in the store, even when the selected day lives in another month.
