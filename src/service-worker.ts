@@ -8,6 +8,9 @@ const base = location.pathname.split('/').slice(0, -1).join('/');
 const CACHE_NAME = `cache-${version}`;
 const NAVIGATION_TIMEOUT_MS = 3000;
 
+/** When the last page request got no answer and the saved app was opened instead (0 = it was answered): the page asks about it at start-up. */
+let openedFromCacheAt = 0;
+
 const ASSETS = [
 	...build, // the app itself
 	...files,  // everything in `static`
@@ -58,11 +61,13 @@ worker.addEventListener('fetch', (event) => {
 					new Promise<never>((_, reject) => setTimeout(() => reject(new Error('navigation timeout')), NAVIGATION_TIMEOUT_MS)),
 				]);
 				if (response instanceof Response) {
+					openedFromCacheAt = 0;
 					return response;
 				}
 			} catch (err) {
 				const response = await cache.match(`${base}/200.html`);
 				if (response) {
+					openedFromCacheAt = Date.now();
 					return response;
 				}
 			}
@@ -107,3 +112,9 @@ worker.addEventListener('fetch', (event) => {
 	event.respondWith(respond());
 });
 
+// The app cannot know it was opened offline by itself (the browser's online flag is unreliable on phones), but this worker does: the page request
+// got no answer. The page asks at start-up (`connectivity.ts`) and starts in offline mode at once instead of after its own probe.
+worker.addEventListener('message', (event) => {
+	if (event.data?.type !== 'connectivity?') return;
+	event.source?.postMessage({ type: 'connectivity', offline: openedFromCacheAt > 0 && Date.now() - openedFromCacheAt < 60_000 });
+});

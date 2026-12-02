@@ -16,7 +16,7 @@ export const meQueryOptions = queryOptions({
   queryFn: async (): Promise<User | null> => {
     const token = getToken();
     if (!token) return null;
-    const res = await fetch(`${PUBLIC_API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(`${PUBLIC_API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) }); // no answer = a network failure, not an endless wait
     if (res.ok) return await res.json() as User;
     if (res.status === 401) { clearToken(); return null; }
     throw new Error(`GET /auth/me → ${res.status}`);

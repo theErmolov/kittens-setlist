@@ -55,6 +55,12 @@ export function setupConnectivity(): void {
     apply = setOnline;
     if (navigator.onLine) void verify(); else markOffline(); // a quick answer for the first paint comes from navigator.onLine; verify() confirms it
     setOnline(navigator.onLine);
+    // The service worker knows when this page was opened because the network gave no answer.
+    const onWorkerMessage = (e: MessageEvent) => { if (e.data?.type === 'connectivity' && e.data.offline) markOffline(); };
+    const askWorker = () => navigator.serviceWorker?.controller?.postMessage({ type: 'connectivity?' });
+    navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
+    navigator.serviceWorker?.addEventListener('controllerchange', askWorker);
+    askWorker();
     const onOnline = () => { void verify(); };
     const onOffline = () => { markOffline(); };
     const onVisible = () => { if (!document.hidden) void verify(); };
@@ -65,6 +71,8 @@ export function setupConnectivity(): void {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.removeEventListener('message', onWorkerMessage);
+      navigator.serviceWorker?.removeEventListener('controllerchange', askWorker);
       stopProbing();
     };
   });
