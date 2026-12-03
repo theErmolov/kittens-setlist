@@ -3,6 +3,7 @@
  * detail page (modals, drag, notes, busy/error) and the plan form drafts.
  */
 import { createStore } from 'zustand/vanilla';
+import { persistChoices } from './persist';
 import type { RehearsalDraft, RehearsalSong, SetlistMeta, Song } from '$lib/types';
 import { closestUpcomingSetlist, localDate, plannedRehearsalAttendees, upcomingSetlists } from '$lib/rehearsals';
 
@@ -57,17 +58,22 @@ interface DetailState {
 }
 
 const detailInitial = {
-  busy: false, error: '', showForm: false, repeating: false, readinessFirst: false, participantFilter: [] as string[], filterText: '', filterOpen: false, columnVisibility: {}, levelPicker: null, lyricsKey: null, noteKey: null, editKey: null, confirm: null,
+  busy: false, error: '', showForm: false, repeating: false, columnVisibility: {}, levelPicker: null, lyricsKey: null, noteKey: null, editKey: null, confirm: null,
   dragIndex: null, dropIndex: null, dragMoved: false,
 };
 
+// What the user chose (the song filters, readiness order) is persisted and survives `reset`.
+const detailChoices = { readinessFirst: false, participantFilter: [] as string[], filterText: '', filterOpen: false };
+
 export const rehearsalDetailStore = createStore<DetailState>(set => ({
   ...detailInitial,
+  ...detailChoices,
   reset: () => set({ ...detailInitial }),
   patch: p => set(p),
   toggleParticipant: name => set(s => ({ participantFilter: s.participantFilter.includes(name) ? s.participantFilter.filter(n => n !== name) : [...s.participantFilter, name] })),
   resetFilters: () => set({ participantFilter: [], filterText: '', readinessFirst: false }),
 }));
+persistChoices(rehearsalDetailStore, 'rehearsal-detail', ['readinessFirst', 'participantFilter', 'filterText', 'filterOpen']);
 
 /* ---------- plan form (create/edit/repeat) ---------- */
 export const formatInputDate = (iso: string) => iso.split('-').reverse().join('.');

@@ -3,6 +3,8 @@
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import { onMount, untrack } from 'svelte';
   import { createQuery } from '@tanstack/svelte-query';
+  import { isAuthError } from '$lib/apiError';
+  import { isEventLongOver } from '$lib/utils';
   import type { Song, Category, SetlistEntry } from '$lib/types';
   import { Button } from '$components/ui/button';
   import IconButton from '$components/shared/IconButton.svelte';
@@ -23,7 +25,7 @@
   import { base } from '$app/paths';
   import { countByMusician, guestMusicianNames } from '$lib/musicianStats';
   import { musiciansQuery } from '$lib/query/queries';
-  import { stageSetlistQuery, setStagePresence, useStageMark, useSaveEntryTranspose } from '$lib/query/stage';
+  import { stageSetlistQuery, useStageMark, useSaveEntryTranspose } from '$lib/query/stage';
   import { useStore } from '$lib/store/bridge';
   import { stageStore, stageCanMark, stageIsApproved } from '$lib/store/stage';
   import { online } from '$lib/online';
@@ -36,10 +38,10 @@
 
   const canMark = stageCanMark;
   const stageChip = chip;
-  // admin/writer: 2s, reader: 10s, anonymous: 30s
-  let pollInterval = $derived($canMark ? 2000 : $currentUser?.status === 'approved' ? 10000 : 30000);
+  // Everyone polls every 2 s.
+  const POLL_MS = 2000;
 
-  const setlistQ = createQuery(() => stageSetlistQuery(setlistId, pollInterval));
+  const setlistQ = createQuery(() => stageSetlistQuery(setlistId));
   const musiciansQ = createQuery(() => ({ ...musiciansQuery(), enabled: $stageIsApproved }));
   const markMut = useStageMark(() => setlistId);
   const saveEntryTranspose = useSaveEntryTranspose(() => setlistId);
@@ -57,19 +59,39 @@
   const filterOpen = useStore(stageStore, s => s.filterOpen);
   const mobile = useStore(noteStore, s => s.mobile);
   const unplayedToBottom = useStore(stageStore, s => s.unplayedToBottom);
+  const pollingChoice = useStore(stageStore, s => s.polling);
+  const marking = useStore(stageStore, s => s.marking);
+  // Live updates: on for current setlists, off by default for old ones (event more than 2 days ago); the button overrides.
+  const pollingOn = $derived($pollingChoice ?? !isEventLongOver(setlist.date, setlist.startTime, 2));
   const lyricsSongId = useStore(stageStore, s => s.lyricsSongId);
   const noteSongId = useStore(stageStore, s => s.noteSongId);
   const noteEntry = $derived($noteSongId ? localEntries.find(e => e.songId === $noteSongId) ?? null : null);
   const lyricsEntry = $derived($lyricsSongId ? localEntries.find(e => e.songId === $lyricsSongId) ?? null : null);
   const now = useStore(stageStore, s => s.now);
-  const { setCategoryFilter, setSelectedMusician, toggleFilterOpen, toggleUnplayedToBottom, setLyricsSong, setNoteSong } = stageStore.getState();
+  const { setCategoryFilter, setSelectedMusician, toggleFilterOpen, toggleUnplayedToBottom, setPolling, setMarking, setLyricsSong, setNoteSong } = stageStore.getState();
 
   onMount(() => {
     const presence = new PresenceController(setlistRoom(setlistId), 'setlist');
     presence.start();
-    setStagePresence(presence);
     const clockTimer = setInterval(() => stageStore.getState().tick(), 1000);
-    return () => { setStagePresence(null); presence.stop(); clearInterval(clockTimer); };
+    // Own poll timer instead of `refetchInterval`: after the app has been idle (a suspended phone, a hidden tab, a paused or failed request) TanStack's timer could stay
+    // dead for good. This one keeps ticking and coming back to the front polls at once, replacing a fetch that got stuck.
+    let pollTimer: ReturnType<typeof setTimeout>;
+    const poll = (cancelRefetch: boolean) => {
+      if (!pollingOn || document.hidden || isAuthError(setlistQ.error) || (!cancelRefetch && setlistQ.isFetching)) return;
+      void setlistQ.refetch({ cancelRefetch });
+    };
+    const schedule = () => {
+      pollTimer = setTimeout(() => { poll(false); schedule(); }, POLL_MS);
+    };
+    schedule();
+    const onShow = () => poll(true);
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('online', onShow);
+    return () => {
+      presence.stop(); clearInterval(clockTimer); clearTimeout(pollTimer);
+      document.removeEventListener('visibilitychange', onShow); window.removeEventListener('online', onShow);
+    };
   });
 
   let permanentNames = $derived(new Set(musicians.map(m => m.name)));
@@ -135,7 +157,7 @@
   });
 
   function handleBreakToggle(order: number) {
-    if (!$canMark || !$online) return; // marking changes data
+    if (!$canMark || !$marking || !$online) return; // marking changes data
     markMut.mark({ kind: 'break', order });
   }
 
@@ -283,6 +305,13 @@
     </Badge>
   {/snippet}
 
+  {#snippet actions()}
+    {#if $canMark}
+      <IconButton icon="✅" label={$t.stage.marking} text={$t.stage.marking} class="no-tint hidden shrink-0 min-mid:inline-flex {pressedOn}" pressed={$marking} onpressedchange={v => setMarking(v)} />
+    {/if}
+    <IconButton icon="🔄" label={$t.stage.polling} text={$t.stage.polling} class="no-tint hidden shrink-0 min-mid:inline-flex {pressedOn}" pressed={pollingOn} onpressedchange={v => setPolling(v)} />
+  {/snippet}
+
   {#snippet headerExtra()}
     {#if !$canMark && !$currentUser}
       <a href="{base}/login" class="text-center text-small text-muted-foreground no-underline hover:text-primary-ink">{$t.login.stageHint}</a>
@@ -315,13 +344,13 @@
         class={cn(
           'min-h-10 flex-nowrap gap-2 rounded-none border-x-0 border-dashed border-border tint-break-bg tint-on-bg px-2 py-1.5 text-small tracking-[0.03em] text-muted-foreground transition-opacity min-mid:px-3 min-mid:text-base',
           item.entry.played && 'opacity-45',
-          $canMark && 'cursor-pointer touch-manipulation select-none hover:tint-break-hover-bg',
+          $canMark && $marking && 'cursor-pointer touch-manipulation select-none hover:tint-break-hover-bg',
         )}
-        role={$canMark ? 'button' : undefined}
-        tabindex={$canMark ? 0 : undefined}
-        aria-pressed={$canMark ? !!item.entry.played : undefined}
+        role={$canMark && $marking ? 'button' : undefined}
+        tabindex={$canMark && $marking ? 0 : undefined}
+        aria-pressed={$canMark && $marking ? !!item.entry.played : undefined}
         onclick={() => handleBreakToggle(item.entry.order)}
-        onkeydown={(e) => { if ($canMark && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleBreakToggle(item.entry.order); } }}
+        onkeydown={(e) => { if ($canMark && $marking && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleBreakToggle(item.entry.order); } }}
       >
         <Item.Media>⏸</Item.Media>
         <Item.Content class={cn('flex-row items-baseline gap-1.5', item.entry.played && 'line-through')}>
@@ -362,6 +391,8 @@
     <!-- Mobile bottom bar -->
     <div class="fixed right-0 bottom-0 left-0 z-21 hidden safe-bar-lg items-center justify-center gap-2 border-t bg-card px-3 max-mid:flex">
       <IconButton icon="🎛️" label={$t.stage.filters} class={pressedOn} pressed={$filterOpen || isFiltered} onpressedchange={() => toggleFilterOpen()} />
+      {#if $canMark}<IconButton icon="✅" label={$t.stage.marking} class="no-tint {pressedOn}" pressed={$marking} onpressedchange={v => setMarking(v)} />{/if}
+      <IconButton icon="🔄" label={$t.stage.polling} class="no-tint {pressedOn}" pressed={pollingOn} onpressedchange={v => setPolling(v)} />
       {#if setlist.vibe}
         <IconButton icon="🔁" label={$t.stage.unplayedToBottom} class={pressedOn} pressed={$unplayedToBottom} onpressedchange={() => toggleUnplayedToBottom()} />
       {/if}

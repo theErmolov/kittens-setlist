@@ -4,39 +4,21 @@
  */
 import { createMutation, queryOptions, useQueryClient } from '@tanstack/svelte-query';
 import * as api from '$lib/api';
-import { queryClient } from './client';
 import { keys } from './queries';
-import { isEventFarFuture, isEventLongOver } from '$lib/utils';
-import type { PresenceController } from '$lib/presence';
 import type { Setlist, Song } from '$lib/types';
-import { pollUnlessDenied } from './client';
-
-// The stage view's presence controller; polls are skipped while it says we're alone.
-let presence: PresenceController | null = null;
-export function setStagePresence(p: PresenceController | null): void { presence = p; }
 
 /**
- * Setlist query for the stage. `pollInterval` enables polling: hidden tabs are
- * skipped by TanStack (no background refetch), far-future events poll 10x slower,
- * and refetches are no-ops (cached value returned) when the event is long over or
- * presence says nobody else can change anything. Structural sharing keeps the
- * data reference stable when entries are identical.
+ * Setlist query for the stage. `SetlistStage` polls it with its own timer (not `refetchInterval`, which can stay dead after an idle period).
+ * Structural sharing keeps the data reference stable when entries are identical.
  */
-export function stageSetlistQuery(id: string, pollInterval?: number) {
+export function stageSetlistQuery(id: string) {
   return queryOptions({
     queryKey: keys.setlist(id),
     queryFn: async (): Promise<Setlist> => {
-      const cached = queryClient.getQueryData<Setlist>(keys.setlist(id));
-      if (cached && pollInterval && (isEventLongOver(cached.date, cached.startTime) || presence?.isPaused())) return cached;
       const s = await api.getSetlist(id);
       if (!s) throw new Error('Setlist not found');
       return s;
     },
-    refetchInterval: pollInterval
-      ? pollUnlessDenied((query: { state: { data: Setlist | undefined } }) =>
-          isEventFarFuture(query.state.data?.date, query.state.data?.startTime) ? pollInterval * 10 : pollInterval)
-      : false,
-    refetchIntervalInBackground: false,
   });
 }
 

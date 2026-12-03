@@ -17,6 +17,7 @@
  * Persistence and reading the cached setlist go through `deps`, registered by
  * the editor root component, so the actions stay free of API/query-client access.
  */
+import { persistChoices } from './persist';
 import { createStore } from 'zustand/vanilla';
 import { playsInSong } from '$lib/musicianStats';
 import type { Setlist, SetlistEntry, SetlistSubset, Song, LearningStage } from '$lib/types';
@@ -270,7 +271,9 @@ export function createSetlistEditorStore() {
       reset: setlistId => {
         clearRelease();
         inflight = 0;
-        set({ ...initialData(), ...initialUi(), setlistId });
+        // The filters the user chose survive a reset (they are persisted, see below).
+        const { selectedMusician: _m, filterNotReady: _n, filterText: _t, filterOpen: _o, ...transient } = initialUi();
+        set({ ...initialData(), ...transient, setlistId });
       },
 
       // ----- meta -----
@@ -446,3 +449,5 @@ export function createSetlistEditorStore() {
 
 /** The editor store instance used by the setlist editor components. */
 export const setlistEditorStore = createSetlistEditorStore();
+
+persistChoices(setlistEditorStore, 'setlist-editor', ['selectedMusician', 'filterNotReady', 'filterText', 'filterOpen']);

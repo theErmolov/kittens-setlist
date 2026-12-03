@@ -1,6 +1,7 @@
 import { browser } from '$app/environment';
 import { currentTier, onTierChange, type ScreenTier } from '$lib/breakpoints';
 import { createStore } from 'zustand/vanilla';
+import { persistChoices } from './persist';
 import { derived } from 'svelte/store';
 import { currentUser } from '$lib/auth';
 import type { Category, SetlistEntry } from '$lib/types';
@@ -19,6 +20,10 @@ interface StageState {
   selectedMusician: string;
   filterOpen: boolean;
   unplayedToBottom: boolean;
+  /** Live updates (polling) chosen with the button, remembered in this browser; null = never chosen: the default for the setlist (on, off for old ones). */
+  polling: boolean | null;
+  /** Tapping a song marks it as played; off to scroll without marking by accident (admins and writers). Remembered in this browser. */
+  marking: boolean;
   /** songId of the setlist entry whose lyrics are open (the entry comes from the setlist query). */
   lyricsSongId: string | null;
   /** songId of the setlist entry whose private comment is open (in the lyrics overlay, instead of the song text). */
@@ -28,6 +33,8 @@ interface StageState {
   setSelectedMusician: (v: string) => void;
   toggleFilterOpen: () => void;
   toggleUnplayedToBottom: () => void;
+  setPolling: (v: boolean) => void;
+  setMarking: (v: boolean) => void;
   setLyricsSong: (songId: string | null) => void;
   setNoteSong: (songId: string | null) => void;
   tick: () => void;
@@ -44,6 +51,8 @@ export const stageStore = createStore<StageState>((set, get) => ({
   selectedMusician: browser ? (localStorage.getItem(MUSICIAN_KEY) ?? '') : '',
   filterOpen: false,
   unplayedToBottom: false,
+  polling: null,
+  marking: true,
   lyricsSongId: null,
   noteSongId: null,
   now: new Date(),
@@ -51,19 +60,19 @@ export const stageStore = createStore<StageState>((set, get) => ({
   setSelectedMusician: selectedMusician => set({ selectedMusician }),
   toggleFilterOpen: () => set({ filterOpen: !get().filterOpen }),
   toggleUnplayedToBottom: () => set({ unplayedToBottom: !get().unplayedToBottom }),
+  setPolling: polling => set({ polling }),
+  setMarking: marking => set({ marking }),
   setLyricsSong: lyricsSongId => set({ lyricsSongId }),
   setNoteSong: noteSongId => set({ noteSongId }),
   tick: () => set({ now: new Date() }),
-  // selectedMusician is persisted and intentionally survives a reset
-  reset: () => set({
-    categoryFilter: new Set<Category>(), sortKey: 'default', onlyWithComment: false,
-    filterOpen: false, unplayedToBottom: false, lyricsSongId: null, noteSongId: null, now: new Date(),
-  }),
+  // What the user chose (filters, toggles) is persisted and survives a reset; only the transient state is reset.
+  reset: () => set({ lyricsSongId: null, noteSongId: null, now: new Date() }),
 }));
 
 stageStore.subscribe((s, prev) => {
   if (browser && s.selectedMusician !== prev.selectedMusician) localStorage.setItem(MUSICIAN_KEY, s.selectedMusician);
 });
+persistChoices(stageStore, 'stage', ['categoryFilter', 'sortKey', 'onlyWithComment', 'filterOpen', 'unplayedToBottom', 'polling', 'marking']);
 
 // ── Lyrics overlay ──────────────────────────────────────────────────────────
 

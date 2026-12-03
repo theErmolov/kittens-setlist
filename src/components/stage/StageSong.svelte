@@ -27,7 +27,8 @@
   const markMut = useStageMark(() => stageStore.getState().setlistId);
   const selectedMusicianStore = useStore(stageStore, s => s.selectedMusician);
   const canMark = stageCanMark;
-  const markable = $derived($canMark && $online); // marking a song as played changes data
+  const marking = useStore(stageStore, s => s.marking);
+  const markable = $derived($canMark && $marking && $online); // marking a song as played changes data
 
   let musicians = $derived(musiciansQ.data ?? []);
   let selectedMusician = $derived($selectedMusicianStore);

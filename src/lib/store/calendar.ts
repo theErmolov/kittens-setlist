@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { localDate } from '$lib/rehearsals';
+import { persistChoices } from './persist';
 
 interface CalendarState {
   /** The ISO date under the pointer, shared by the calendar days and the list items linked to them. */
@@ -32,3 +33,5 @@ export const calendarStore = createStore<CalendarState>((set, get) => ({
   goToday: () => set({ month: monthOf(localDate()) }),
   setMonth: iso => { if (monthOf(iso) !== get().month) set({ month: monthOf(iso) }); },
 }));
+
+persistChoices(calendarStore, 'calendar', ['selectedDate', 'month']);

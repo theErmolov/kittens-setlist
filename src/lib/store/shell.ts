@@ -4,6 +4,7 @@
  */
 import { browser } from '$app/environment';
 import { createStore } from 'zustand/vanilla';
+import { persistChoices } from './persist';
 import type { SortingState, Updater } from '@tanstack/table-core';
 import { getCachedNavFlags } from '$lib/auth';
 import { below } from '$lib/breakpoints';
@@ -279,3 +280,7 @@ if (browser) {
   big.addEventListener('change', update);
 }
 
+
+persistChoices(peopleStore, 'people', ['showArchived']);
+persistChoices(auditStore, 'audit', ['pageSize']);
+persistChoices(budgetStore, 'budget', ['sorting']);

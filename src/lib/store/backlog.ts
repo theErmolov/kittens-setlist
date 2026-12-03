@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { SortingState } from '@tanstack/table-core';
+import { persistChoices } from './persist';
 import type { Song, Category, Instrument, MusicianRole, BandMusician, LearningStage } from '$lib/types';
 
 const toggled = <T>(set: Set<T>, v: T): Set<T> => {
@@ -111,6 +112,8 @@ export const backlogStore = createStore<BacklogState>((set, get) => ({
     }, 1000);
   },
 }));
+
+persistChoices(backlogStore, 'backlog', ['search', 'categoryFilter', 'selectedMusicians', 'selectedInstruments', 'showProgress', 'showArchived', 'filterOpen', 'barOpen', 'additionMode', 'sorting']);
 
 // ── Song edit modal draft ────────────────────────────────────────────────────
 

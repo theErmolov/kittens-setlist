@@ -126,9 +126,9 @@ function msUntilStart(date?: string, startTime?: string): number | null {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function isEventLongOver(date?: string, startTime?: string): boolean {
+export function isEventLongOver(date?: string, startTime?: string, days = 1): boolean {
   const ms = msUntilStart(date, startTime);
-  return ms !== null && -ms > DAY_MS;
+  return ms !== null && -ms > days * DAY_MS;
 }
 
 export function isEventFarFuture(date?: string, startTime?: string): boolean {
