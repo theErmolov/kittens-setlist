@@ -32,6 +32,7 @@
   import { rehearsalReadiness, rehearsalSongKey, localDate, rehearsalCoverage } from '$lib/rehearsals';
   import { formatDate, orderMusicianNames } from '$lib/utils';
   import type { Rehearsal, RehearsalDraft, RehearsalSong, LearningStage } from '$lib/types';
+  import { pollUnlessDenied } from '$lib/query/client';
   import { keys, rehearsalQuery, setlistQuery, setlistsQuery, songsQuery, musiciansQuery } from '$lib/query/queries';
   import { useCreateRehearsal, useUpdateRehearsal, useDeleteRehearsal, useUpdateRehearsalProgress } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
@@ -42,11 +43,16 @@
   import { useSyncEntryToCatalog } from '$lib/query/setlistEditor';
   import type { Song } from '$lib/types';
 
+  const REHEARSAL_POLL_MS = 2000;
+  // Declared before the query: TanStack evaluates `refetchInterval` as soon as the query is created.
+  let writes = 0; // saves in flight in this window (reorders queue up, so `busy` alone does not cover them)
+  const writing = () => writes > 0 || detail.getState().busy || detail.getState().dragIndex !== null;
   const qc = useQueryClient();
   const id = $derived(page.params.id!);
   const enabled = $derived(!$authLoading && $canAccessRehearsals);
   // No focus refetch: it must not replace the optimistic order while background saves are in flight.
-  const rehearsalQ = createQuery(() => ({ ...rehearsalQuery(id), enabled, refetchOnWindowFocus: false }));
+  // Polled every 2 s (hidden tabs are skipped) so changes made in another window show up; paused while this window is writing or dragging so a poll never replaces the optimistic state.
+  const rehearsalQ = createQuery(() => ({ ...rehearsalQuery(id), enabled, refetchOnWindowFocus: false, refetchInterval: pollUnlessDenied(() => (writing() ? false : REHEARSAL_POLL_MS)) }));
   const setlistsQ = createQuery(() => ({ ...setlistsQuery(), enabled }));
   const songsQ = createQuery(() => ({ ...songsQuery(), enabled }));
   const musiciansQ = createQuery(() => ({ ...musiciansQuery(), enabled }));
@@ -85,6 +91,8 @@
   const getConfirmed = () => qc.getQueryData<Rehearsal>(confirmedKey(untrack(() => id))) ?? null;
   const setConfirmed = (value: Rehearsal) => qc.setQueryData(confirmedKey(untrack(() => id)), value);
   let orderQueue = emptyOrderQueue();
+  /** An optimistic update starts: a poll already on its way would carry the old state and overwrite it. */
+  const holdPolls = () => { void qc.cancelQueries({ queryKey: keys.rehearsal(untrack(() => id)), exact: true }, { revert: false }); };
   const setRehearsal = (value: Rehearsal) => qc.setQueryData(keys.rehearsal(untrack(() => id)), value);
   const linked = $derived(setlists.find(s => s.id === rehearsal?.setlistId));
   const activeAttendees = $derived(rehearsal?.attendees ?? []);
@@ -142,26 +150,36 @@
   });
   $effect(() => {
     // First load of this rehearsal: seed the confirmed version and the note drafts.
-    if (rehearsal && getConfirmed() === null) setConfirmed(rehearsal);
+    // The last server-confirmed copy follows the polled data whenever this window is not writing.
+    if (rehearsal && (getConfirmed() === null || !writing())) setConfirmed(rehearsal);
   });
   let cancelDrag: (() => void) | undefined;
   onDestroy(() => cancelDrag?.());
   function reorder(from: number, to: number) {
     if (!rehearsal || busy || rehearsal.cancelled || !$online || filtering || from === to || to < 0 || to >= rehearsal.songs.length) return;
-    const songs = [...displayedSongs];
-    songs.splice(to, 0, songs.splice(from, 1)[0]);
-    const next = { ...rehearsal, songs };
+    const movedKey = rehearsalSongKey(displayedSongs[from]);
+    // Applied to the latest server version too, so songs added or removed elsewhere stay.
+    const move = (r: Rehearsal): Rehearsal => {
+      const songs = [...r.songs];
+      const at = songs.findIndex(song => rehearsalSongKey(song) === movedKey);
+      if (at < 0) return r;
+      songs.splice(Math.min(to, songs.length - 1), 0, songs.splice(at, 1)[0]);
+      return { ...r, songs };
+    };
+    const next = move(rehearsal);
     const queue = orderQueue;
     const epoch = queue.epoch;
     // Move immediately. Serialize background writes so rapid drops use the latest version.
     const target = untrack(() => id);
+    holdPolls();
     setRehearsal(next);
+    writes++;
     patch({ readinessFirst: false, error: '' });
     queue.pending = queue.pending.then(async () => {
       const confirmed = qc.getQueryData<Rehearsal>(confirmedKey(target));
       if (epoch !== queue.epoch || !confirmed) return;
       try {
-        const saved = await updateMut.mutateAsync({ ...next, version: confirmed.version });
+        const saved = await updateMut.mutateAsync({ id: target, change: move });
         qc.setQueryData(confirmedKey(target), saved);
         if (orderQueue !== queue) return;
         // Acknowledging a save must not replace the visible cards or a newer local order.
@@ -171,8 +189,8 @@
         if (orderQueue !== queue) return;
         cancelDrag?.();
         qc.setQueryData(keys.rehearsal(target), qc.getQueryData<Rehearsal>(confirmedKey(target)));
-        patch({ error: String(e).includes('409') ? $rt.conflict : $rt.saveError });
-      }
+        patch({ error: $rt.saveError });
+      } finally { writes--; }
     });
   }
   function toggleReadinessOrder() {
@@ -252,7 +270,8 @@
     try { await orderQueue.pending; const fresh = (await rehearsalQ.refetch()).data; if (!fresh) throw new Error('reload'); setConfirmed(fresh); } catch { patch({ error: $rt.error }); }
     finally { patch({ busy: false }); }
   }
-  async function persist(patchData: Partial<Rehearsal>, optimistic = false) {
+  /** `change` is applied to the latest version on the server (not to this page's copy), so concurrent edits elsewhere are kept. */
+  async function persist(change: (latest: Rehearsal) => Partial<Rehearsal>, optimistic = false) {
     if (!rehearsal || st().busy) return;
     patch({ busy: true, error: '' });
     let rollback: Rehearsal | null = null;
@@ -260,29 +279,29 @@
       await orderQueue.pending;
       if (!rehearsal) return;
       patch({ error: '' });
-      const before = rehearsal;
-      if (optimistic) rollback = before;
-      const next = { ...before, ...patchData };
-      if (!next.cancelled && patchData.songs && patchData.attendees === undefined) {
-        const beforeNeeded = new Set(before.songs.flatMap(item => rehearsalCoverage(item.song, []).needed));
-        const nextNeeded = new Set(next.songs.flatMap(item => rehearsalCoverage(item.song, []).needed));
-        next.attendees = next.attendees.filter(name => !beforeNeeded.has(name) || nextNeeded.has(name));
-      }
-      if (optimistic) setRehearsal(next);
-      const saved = await updateMut.mutateAsync(next);
+      const apply = (before: Rehearsal): Rehearsal => {
+        const patchData = change(before);
+        const next = { ...before, ...patchData };
+        if (!next.cancelled && patchData.songs && patchData.attendees === undefined) {
+          const beforeNeeded = new Set(before.songs.flatMap(item => rehearsalCoverage(item.song, []).needed));
+          const nextNeeded = new Set(next.songs.flatMap(item => rehearsalCoverage(item.song, []).needed));
+          next.attendees = next.attendees.filter(name => !beforeNeeded.has(name) || nextNeeded.has(name));
+        }
+        return next;
+      };
+      if (optimistic) { rollback = rehearsal; holdPolls(); setRehearsal(apply(rehearsal)); }
+      const saved = await updateMut.mutateAsync({ id, change: apply });
       setRehearsal(saved);
       setConfirmed(saved);
     }
-    catch(e) { if (rollback) setRehearsal(rollback); patch({ error: String(e).includes('409') ? $rt.conflict : $rt.saveError }); throw e; }
+    catch(e) { if (rollback) setRehearsal(rollback); patch({ error: $rt.saveError }); throw e; }
     finally { patch({ busy: false }); }
   }
   async function togglePlayed(item: RehearsalSong) {
     if (!rehearsal || busy || rehearsal.cancelled || !$online) return;
     const key = rehearsalSongKey(item);
-    const songs = rehearsal.songs.map(song =>
-      rehearsalSongKey(song) === key ? { ...song, played: !song.played } : song
-    );
-    await persist({ songs }, true).catch(() => {});
+    const played = !rehearsal.songs.find(song => rehearsalSongKey(song) === key)?.played;
+    await persist(latest => ({ songs: latest.songs.map(song => rehearsalSongKey(song) === key ? { ...song, played } : song) }), true).catch(() => {});
   }
   const updateEntrySong = useUpdateEntrySong(), syncToCatalog = useSyncEntryToCatalog();
   /** The song dialog of the setlist: saves the rehearsal's copy, then the same change in the source setlist and the catalog (best effort). */
@@ -290,7 +309,7 @@
     const item = editing;
     if (!item || !rehearsal) return;
     const key = rehearsalSongKey(item);
-    await persist({ songs: rehearsal.songs.map(s => (rehearsalSongKey(s) === key ? { ...s, song: updated } : s)) }).catch(() => {});
+    await persist(latest => ({ songs: latest.songs.map(s => (rehearsalSongKey(s) === key ? { ...s, song: updated } : s)) })).catch(() => {});
     const source = item.sourceSetlistId ? sourceSetlist(item.sourceSetlistId) : undefined;
     const entry = source?.entries.find(e => e.songId === item.songId);
     try {
@@ -299,10 +318,10 @@
     } catch (err) { console.error('Failed to sync the edited song:', err); }
     patch({ editKey: null });
   }
-  function action(p: Partial<Rehearsal>) { return persist(p).catch(() => {}); }
+  function action(change: (latest: Rehearsal) => Partial<Rehearsal>) { return persist(change).catch(() => {}); }
   async function saveForm(draft: RehearsalDraft) {
     if (repeating) { const created = await createMut.mutateAsync({ draft, copyFromId: rehearsal?.id }); patch({ showForm: false }); await goto(`${base}/rehearsals/${created.id}`); }
-    else { await persist(draft); patch({ showForm: false }); }
+    else { await persist(() => draft); patch({ showForm: false }); }
   }
   function pickLevel(key: string, name: string, anchor: HTMLElement) {
     if (busy || !$online || rehearsal?.cancelled || !activeAttendees.includes(name)) return;
@@ -329,20 +348,20 @@
   }
   async function toggleCancelled() {
     if (!rehearsal) return;
-    if (rehearsal.cancelled) await action({ cancelled: false });
+    if (rehearsal.cancelled) await action(() => ({ cancelled: false }));
     else patch({ confirm: 'cancel' });
   }
   async function confirmed() {
     const kind = st().confirm;
     patch({ confirm: null });
-    if (kind === 'cancel') await action({ cancelled: true });
+    if (kind === 'cancel') await action(() => ({ cancelled: true }));
     else if (kind === 'delete') await remove();
   }
   async function remove() {
     if (!rehearsal) return;
     patch({ busy: true, error: '' });
-    try { await orderQueue.pending; if (!rehearsal) return; await deleteMut.mutateAsync(rehearsal); await goto(`${base}/rehearsals`); }
-    catch(e) { patch({ error: String(e).includes('409') ? $rt.conflict : $rt.saveError }); }
+    try { await orderQueue.pending; if (!rehearsal) return; await deleteMut.mutateAsync(rehearsal.id); await goto(`${base}/rehearsals`); }
+    catch { patch({ error: $rt.saveError }); }
     finally { patch({ busy: false }); }
   }
 </script>
@@ -469,7 +488,7 @@
         <!-- Two comments: the song's setlist/catalog comment (read-only here) and this rehearsal's note (editable), plus hints. -->
         {#if item.song.comment}<div class="text-muted-foreground"><LinkifiedText text={item.song.comment} /></div>{/if}
         {#if editable}
-          <CommentInput value={item.note ?? ''} onsave={v => action({ songs: rehearsal!.songs.map(s => rehearsalSongKey(s) === songKey ? { ...s, note: v } : s) })} />
+          <CommentInput value={item.note ?? ''} onsave={v => action(latest => ({ songs: latest.songs.map(s => rehearsalSongKey(s) === songKey ? { ...s, note: v } : s) }))} />
         {:else if item.note}
           <div class="text-muted-foreground italic"><LinkifiedText text={item.note} /></div>
         {/if}
@@ -480,7 +499,7 @@
         {#if personal}<IconButton class={noteBtn} variant="secondary" icon="🤫" label={$t.common.personalComment} onclick={e => { e.stopPropagation(); patch({ levelPicker: null, noteKey: songKey }); }} />{/if}
       {/snippet}
       {#snippet endActions()}
-        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, write: true, disabled: busy || !editable, onselect: () => action({ songs: rehearsal!.songs.filter(s => rehearsalSongKey(s) !== songKey) }) }]} />
+        <RowActions inline="bare" variant="outline" class={rowBtn} actions={[{ icon: '✏️', label: $t.editor.editEntry, disabled: busy || !editable, onselect: () => patch({ editKey: songKey }) }, { icon: '🗑️', label: $rt.remove, destructive: true, write: true, disabled: busy || !editable, onselect: () => action(latest => ({ songs: latest.songs.filter(s => rehearsalSongKey(s) !== songKey) })) }]} />
       {/snippet}
     </StageRow>
   {/snippet}

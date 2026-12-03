@@ -64,7 +64,7 @@
     patch({ busy: true });
     try {
       await onsubmit({ date, startTime: s.startTime, endTime: undefined, timeZone: s.timeZone, location: s.location.trim() || undefined, note: s.note.trim() || undefined, setlistId: s.setlistId || undefined, attendees: selectAttendees(s), songs: mergeRehearsalSongs(s.seed.songs ?? [], s.songs), cancelled: s.seed.cancelled ?? false });
-    } catch (e) { patch({ error: String(e).includes('409') ? $rt.conflict : $rt.saveError }); }
+    } catch { patch({ error: $rt.saveError }); }
     finally { patch({ busy: false }); }
   }
 </script>
