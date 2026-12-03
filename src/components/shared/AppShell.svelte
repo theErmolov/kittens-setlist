@@ -17,6 +17,7 @@
   import { Alert } from '$components/ui/alert';
   import { lang, t } from '$lib/i18n';
   import { suppressNativeTitles } from '$lib/nativeTitles';
+  import Toaster from '$components/shared/Toaster.svelte';
   import { warmOfflineCache } from '$lib/query/offline';
   import { queryClient } from '$lib/query/client';
   import { currentUser, authLoading, canAccessRehearsals, initAuth, setCachedNavFlags } from '$lib/auth';
@@ -244,4 +245,5 @@
 {/if}
 <!-- Not before the saved data is back (a few ms): the page then draws with it at once instead of flashing its loader. -->
 {#if !restoring.current}{@render children()}{/if}
+<Toaster />
 </Tooltip.Provider>

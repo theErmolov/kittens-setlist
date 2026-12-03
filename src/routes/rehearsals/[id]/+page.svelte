@@ -17,7 +17,7 @@
   import { noteStore } from '$lib/store/shell';
   import { dragModeStore } from '$lib/store/drag';
   import { online } from '$lib/online';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
   import DetailLoading from '$components/shared/DetailLoading.svelte';
@@ -32,7 +32,9 @@
   import { rehearsalReadiness, rehearsalSongKey, localDate, rehearsalCoverage } from '$lib/rehearsals';
   import { formatDate, orderMusicianNames } from '$lib/utils';
   import type { Rehearsal, RehearsalDraft, RehearsalSong, LearningStage } from '$lib/types';
-  import { pollUnlessDenied } from '$lib/query/client';
+  import * as api from '$lib/api';
+  import { showToast } from '$lib/store/toast';
+  import { isAuthError } from '$lib/apiError';
   import { keys, rehearsalQuery, setlistQuery, setlistsQuery, songsQuery, musiciansQuery } from '$lib/query/queries';
   import { useCreateRehearsal, useUpdateRehearsal, useDeleteRehearsal, useUpdateRehearsalProgress } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
@@ -51,8 +53,15 @@
   const id = $derived(page.params.id!);
   const enabled = $derived(!$authLoading && $canAccessRehearsals);
   // No focus refetch: it must not replace the optimistic order while background saves are in flight.
-  // Polled every 2 s (hidden tabs are skipped) so changes made in another window show up; paused while this window is writing or dragging so a poll never replaces the optimistic state.
-  const rehearsalQ = createQuery(() => ({ ...rehearsalQuery(id), enabled, refetchOnWindowFocus: false, refetchInterval: pollUnlessDenied(() => (writing() ? false : REHEARSAL_POLL_MS)) }));
+  // Polled every 2 s (see the timer in onMount) so changes made in another window show up. While this window is writing or dragging, a poll returns the cached data instead of
+  // fetching, so it never replaces the optimistic state.
+  const rehearsalQ = createQuery(() => {
+    const rid = id;
+    return {
+      ...rehearsalQuery(rid), enabled, refetchOnWindowFocus: false,
+      queryFn: async () => (writing() ? qc.getQueryData<Rehearsal>(keys.rehearsal(rid)) : undefined) ?? api.getRehearsal(rid),
+    };
+  });
   const setlistsQ = createQuery(() => ({ ...setlistsQuery(), enabled }));
   const songsQ = createQuery(() => ({ ...songsQuery(), enabled }));
   const musiciansQ = createQuery(() => ({ ...musiciansQuery(), enabled }));
@@ -82,7 +91,14 @@
   const noteItem = $derived($noteKeyS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $noteKeyS) ?? null : null);
   const lyrics = $derived($lyricsS ? rehearsal?.songs.find(s => rehearsalSongKey(s) === $lyricsS) ?? null : null);
   const dragIndex = $derived($dragIndexS), dropIndex = $derived($dropIndexS), dragMoved = $derived($dragMovedS);
-  const error = $derived($errorS || (loadFailed ? $rt.error : ''));
+  // Only a page that could not load keeps a banner (with Reload); failed actions are toasts.
+  const error = $derived(loadFailed ? $rt.error : '');
+  $effect(() => {
+    const message = $errorS;
+    if (!message) return;
+    showToast(message);
+    patch({ error: '' });
+  });
 
   // Write serialisation only (promise chain + epoch). The last server-confirmed rehearsal lives in the query cache.
   type OrderQueue = { pending: Promise<void>; epoch: number };
@@ -155,6 +171,19 @@
   });
   let cancelDrag: (() => void) | undefined;
   onDestroy(() => cancelDrag?.());
+  // Own timer instead of `refetchInterval`: after the app has been idle (a suspended phone, a hidden tab, a paused or failed request) TanStack's timer and paused fetches
+  // could leave polling dead for good. This one keeps ticking, and coming back to the front polls at once, replacing a fetch that got stuck.
+  onMount(() => {
+    const poll = (cancelRefetch: boolean) => {
+      if (document.hidden || !enabled || isAuthError(rehearsalQ.error) || (!cancelRefetch && rehearsalQ.isFetching)) return;
+      void rehearsalQ.refetch({ cancelRefetch });
+    };
+    const timer = setInterval(() => poll(false), REHEARSAL_POLL_MS);
+    const onShow = () => poll(true);
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('online', onShow);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('online', onShow); };
+  });
   function reorder(from: number, to: number) {
     if (!rehearsal || busy || rehearsal.cancelled || !$online || filtering || from === to || to < 0 || to >= rehearsal.songs.length) return;
     const movedKey = rehearsalSongKey(displayedSongs[from]);
@@ -177,7 +206,7 @@
     patch({ readinessFirst: false, error: '' });
     queue.pending = queue.pending.then(async () => {
       const confirmed = qc.getQueryData<Rehearsal>(confirmedKey(target));
-      if (epoch !== queue.epoch || !confirmed) return;
+      if (epoch !== queue.epoch || !confirmed) { writes--; return; }
       try {
         const saved = await updateMut.mutateAsync({ id: target, change: move });
         qc.setQueryData(confirmedKey(target), saved);
