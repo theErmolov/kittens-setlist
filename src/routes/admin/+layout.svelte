@@ -18,7 +18,7 @@
 {#snippet navLink(href: string, label: string, active: boolean, external = false)}
   <NavigationMenu.Item>
     <NavigationMenu.Link {href} {active} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      class="px-3 py-2 text-body font-semibold text-muted-foreground hover:bg-accent hover:text-foreground data-active:bg-primary-soft data-active:text-primary-ink data-active:hover:bg-primary-soft">
+      class="px-3 py-2 text-body font-semibold text-muted-foreground hover:bg-accent hover:text-foreground data-active:bg-primary-soft data-active:text-primary-ink data-active:hover:bg-primary-soft max-mid:px-2.5 max-mid:text-small">
       {label}{#if external}&nbsp;<span aria-hidden="true">↗</span>{/if}
     </NavigationMenu.Link>
   </NavigationMenu.Item>
@@ -36,7 +36,7 @@
         </NavigationMenu.List>
       </NavigationMenu.Root>
     </header>
-    <div class="admin-content pt-6">
+    <div class="admin-content pt-6 max-mid:pt-3">
       {@render children()}
     </div>
   </div>

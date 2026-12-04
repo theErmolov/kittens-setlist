@@ -77,20 +77,20 @@
   }
 </script>
 
-<Card class="online-panel mb-5 gap-0 rounded-soft px-4 py-3.5" aria-labelledby="online-title" role="region">
+<Card class="mb-5 gap-0 rounded-soft px-4 py-3.5 max-mid:mb-3 max-mid:p-3" aria-labelledby="online-title" role="region">
   <h2 id="online-title" class="mb-2.5 flex items-center gap-2 text-body-lg font-semibold">{$t.admin.onlineTitle}{#if !loading && !failed} <Badge variant="secondary" class="count">{peopleCount}</Badge>{/if}</h2>
   {#if loading}
-    <LoadingCat />
+    <div class="relative min-h-12"><LoadingCat inline /></div>
   {:else if failed}
     <Alert variant="destructive" class="border-0 bg-transparent p-0 text-small" role="status">{$t.admin.onlineUnavailable}</Alert>
   {:else if rows.length === 0}
-    <Empty.Root class="border-0 p-2"><Empty.Header><Empty.Description class="text-small leading-normal">{$t.admin.onlineEmpty}</Empty.Description></Empty.Header></Empty.Root>
+    <Empty.Root class="items-start border-0 p-0"><Empty.Header><Empty.Description class="text-left text-small leading-normal">{$t.admin.onlineEmpty}</Empty.Description></Empty.Header></Empty.Root>
   {:else}
     <div>
       <DataTableView {table} class="table-stack" rowClass={() => 'max-mid:grid max-mid:grid-cols-2'} cellClass="whitespace-normal wrap-anywhere max-mid:not-last:border-r-0" />
     </div>
   {/if}
-  <p class="mt-2.5 text-small leading-normal text-muted-foreground">{$t.admin.onlineHint}</p>
+  <p class="mt-2.5 text-small leading-normal text-muted-foreground max-mid:mt-2 max-mid:text-tiny">{$t.admin.onlineHint}</p>
 </Card>
 
 {#snippet userCell(row: OnlineRow)}

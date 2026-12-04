@@ -10,6 +10,7 @@
   import DataTableView from '$components/shared/DataTableView.svelte';
   import { Alert } from '$components/ui/alert';
   import { Card } from '$components/ui/card';
+  import * as Item from '$components/ui/item';
   import * as Empty from '$components/ui/empty';
   import RowActions, { type RowAction } from '$components/shared/RowActions.svelte';
   import ButtonRow from '$components/shared/ButtonRow.svelte';
@@ -17,12 +18,12 @@
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { t } from '$lib/i18n';
   import type { BandMusician, Instrument, User, UserRole } from '$lib/types';
-  import { INSTRUMENT_ICONS } from '$lib/utils';
+  import { cn, INSTRUMENT_ICONS } from '$lib/utils';
   import type { UserPatch } from '$lib/api';
   import { keys, usersQuery } from '$lib/query/queries';
   import { useAdminUserMutations } from '$lib/query/shell';
   import { useStore } from '$lib/store/bridge';
-  import { peopleStore } from '$lib/store/shell';
+  import { noteStore, peopleStore } from '$lib/store/shell';
 
   const allInstruments: Instrument[] = ['guitar', 'bass', 'drums', 'keys', 'cajon', 'violin', 'saxophone', 'trumpet', 'percussion', 'vocals'];
 
@@ -49,6 +50,7 @@
   const dragOverId = useStore(peopleStore, s => s.dragOverId);
   const canDrag = useStore(peopleStore, s => s.canDrag);
   const removeTarget = useStore(peopleStore, s => s.removeTarget);
+  const mobile = useStore(noteStore, s => s.mobile);
 
   let musicians = $derived(
     users
@@ -64,13 +66,12 @@
     .sort(comparePeople));
 
   // Data Table: rows are the users in their stored display order; the cells are snippets below.
-  const cellBase = 'min-w-0';
   const columns = $derived<ColumnDef<User>[]>([
-    { id: 'person', header: $t.admin.person, meta: { cellClass: `identity ${cellBase} whitespace-normal max-mid:p-0` }, cell: ({ row }) => renderSnippet(personCell, row.original) },
-    { id: 'status', header: $t.admin.status, meta: { cellClass: 'max-mid:col-start-2 max-mid:row-start-1 max-mid:self-center max-mid:p-0' }, cell: ({ row }) => renderSnippet(statusCell, row.original) },
-    { id: 'role', header: $t.admin.role, meta: { cellClass: `role-cell ${cellBase} max-mid:col-start-3 max-mid:row-start-2 max-mid:justify-self-end max-mid:p-0` }, cell: ({ row }) => renderSnippet(roleCell, row.original) },
-    { id: 'musician', header: $t.musicians.title, meta: { cellClass: `musician-cell ${cellBase} whitespace-normal max-mid:col-span-2 max-mid:col-start-1 max-mid:row-start-2 max-mid:p-0` }, cell: ({ row }) => renderSnippet(musicianCell, row.original) },
-    { id: 'actions', header: '', meta: { cellClass: `actions-cell ${cellBase} w-16 max-mid:col-start-3 max-mid:row-start-1 max-mid:w-auto max-mid:justify-self-end max-mid:p-0` }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
+    { id: 'person', header: $t.admin.person, meta: { cellClass: 'min-w-0 whitespace-normal' }, cell: ({ row }) => renderSnippet(personCell, row.original) },
+    { id: 'status', header: $t.admin.status, cell: ({ row }) => renderSnippet(statusCell, row.original) },
+    { id: 'role', header: $t.admin.role, cell: ({ row }) => renderSnippet(roleCell, row.original) },
+    { id: 'musician', header: $t.musicians.title, meta: { cellClass: 'min-w-0 whitespace-normal' }, cell: ({ row }) => renderSnippet(musicianCell, row.original) },
+    { id: 'actions', header: '', meta: { cellClass: 'w-16' }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
   ]);
   const table = createSvelteTable<User>({
     get data() { return orderedUsers; },
@@ -224,6 +225,21 @@
     ps().setDragOver(id);
   }
 
+  function dragProps(user: User) {
+    const draggable = $canDrag && Boolean(user.musicianName);
+    return {
+      draggable: draggable && !$editorKind,
+      ondragstart: draggable ? () => ps().setDrag(user.id) : undefined,
+      ondragover: draggable ? (event: DragEvent) => onDragOver(event, user.id) : undefined,
+      ondrop: draggable ? onDrop : undefined,
+      ondragend: draggable ? () => ps().resetDrag() : undefined,
+    };
+  }
+
+  function isDragTarget(user: User) {
+    return $dragOverId === user.id && $dragId !== user.id;
+  }
+
   async function onDrop(event: DragEvent) {
     event.preventDefault();
     const { dragId: from_, dragOverId: to_ } = ps();
@@ -281,13 +297,13 @@
 
 <OnlineUsersPanel />
 
-<section class="people-section mb-7 max-mid:mb-4.5">
-  <div class="people-title mb-2.5 flex flex-wrap items-center justify-end gap-2 max-mid:mb-2">
+<section class="mb-7 max-mid:mb-4">
+  <ButtonRow justify="end" wrap class="mb-2.5 max-mid:justify-start">
     {#if users.some(user => user.status === 'rejected' && !user.musicianName)}
       <Toggle variant="outline" pressed={$showArchived} onPressedChange={ps().setShowArchived}>{$t.admin.showArchived}</Toggle>
     {/if}
-    <Button class="add-musician px-3 text-small font-semibold max-mid:px-2 max-mid:text-tiny" onclick={() => ps().startStandalone()}>{$t.musicians.addBtn}</Button>
-  </div>
+    <Button onclick={() => ps().startStandalone()}>{$t.musicians.addBtn}</Button>
+  </ButtonRow>
 
   {#if $error}<Alert variant="destructive" class="error mb-2 border-0 bg-transparent p-0 text-small">{$t.common.requestFailed}</Alert>{/if}
 
@@ -297,32 +313,35 @@
     </Card>
   {/if}
 
-  {#if orderedUsers.length === 0}
+  {#if usersResult.isError && !usersResult.data}
+    <Alert variant="destructive">{$t.common.requestFailed}</Alert>
+  {:else if orderedUsers.length === 0}
     <Empty.Root class="border">
       <Empty.Header><Empty.Description>{$t.admin.empty}</Empty.Description></Empty.Header>
     </Empty.Root>
+  {:else if $mobile}
+    <Item.Group class="gap-2" aria-label={$t.admin.users}>
+      {#each orderedUsers as user (user.id)}
+        <Item.Root role="listitem" variant="outline" size="xs" {...dragProps(user)}
+          class={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start bg-card', isDragTarget(user) && 'shadow-[inset_0_2px_var(--primary)]')}>
+          {@render personCell(user, true)}
+          <ButtonRow justify="end">
+            {@render roleCell(user)}
+            {@render actionsCell(user)}
+          </ButtonRow>
+          {#if $editorUserId === user.id || (!user.musicianName && user.status === 'pending')}
+            <div class="col-span-2 min-w-0 border-t pt-2">
+              <div class="max-w-sm">{@render musicianCell(user)}</div>
+            </div>
+          {/if}
+        </Item.Root>
+      {/each}
+    </Item.Group>
   {:else}
-    <div class="people-table">
-      <DataTableView
-        {table}
-        class="max-mid:block table-stack"
-        headRowClass="people-header"
-        cellClass="max-mid:not-last:border-r-0"
-        rowClass={row => `people-row max-mid:grid max-mid:grid-cols-[minmax(0,1fr)_auto_auto] max-mid:gap-x-1.5 max-mid:gap-y-1.75 max-mid:px-2.25 max-mid:py-2 ${$dragOverId === row.original.id && $dragId !== row.original.id ? 'drag-over shadow-[inset_0_2px_var(--primary)]' : ''}`}
-        rowProps={row => {
-          const user = row.original;
-          const draggable = $canDrag && Boolean(user.musicianName);
-          return {
-            role: 'group',
-            draggable: draggable && !$editorKind,
-            ondragstart: draggable ? () => ps().setDrag(user.id) : undefined,
-            ondragover: draggable ? (event: DragEvent) => onDragOver(event, user.id) : undefined,
-            ondrop: draggable ? onDrop : undefined,
-            ondragend: draggable ? () => ps().resetDrag() : undefined,
-          };
-        }}
-      />
-    </div>
+    <DataTableView {table}
+      rowClass={row => isDragTarget(row.original) ? 'shadow-[inset_0_2px_var(--primary)]' : undefined}
+      rowProps={row => dragProps(row.original)}
+    />
   {/if}
 </section>
 
@@ -334,19 +353,29 @@
   onconfirm={() => { const target = ps().removeTarget; if (target) return removeMusician(target.id); }}
 />
 
-{#snippet personCell(user: User)}
-  <div class="flex min-w-0 items-center gap-2">
+{#snippet personCell(user: User, compact = false)}
+  <div class={cn('flex min-w-0 items-center gap-2', compact && 'items-start')}>
     {#if $canDrag}
       <span class="w-4 shrink-0 select-none text-muted-foreground" class:cursor-grab={!!user.musicianName} title={user.musicianName ? $t.admin.dragToReorder : undefined}>{user.musicianName ? '⠿' : ''}</span>
     {/if}
-    {#if hasAvatars}
+    {#if user.photoUrl || (!compact && hasAvatars)}
       <span class="size-8 shrink-0">
         {#if user.photoUrl}<img class="size-full rounded-full" src={user.photoUrl} alt="" />{/if}
       </span>
     {/if}
-    <div class="flex min-w-0 items-baseline gap-2 overflow-hidden whitespace-nowrap">
-      <span class="max-w-full shrink-0 truncate text-body-lg font-semibold max-mid:text-small" title={displayName(user)}>{displayName(user)}</span>
-      {#if user.username}<span class="min-w-0 truncate text-small text-muted-foreground" title="@{user.username}">@{user.username}</span>{/if}
+    <div class="min-w-0">
+      <div class={cn('flex min-w-0 items-baseline gap-x-2', compact ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap')}>
+        <span class={cn('max-w-full font-semibold', compact ? 'wrap-anywhere text-small' : 'shrink-0 truncate text-body-lg')} title={displayName(user)}>{displayName(user)}</span>
+        {#if user.username}<span class="max-w-full truncate text-small text-muted-foreground" title="@{user.username}">@{user.username}</span>{/if}
+      </div>
+      {#if compact}
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {#if user.musicianName && $editorUserId !== user.id}
+            {@render musicianSummary(user, true)}
+          {/if}
+          {@render statusCell(user)}
+        </div>
+      {/if}
     </div>
   </div>
 {/snippet}
@@ -357,21 +386,21 @@
   {:else if user.telegramId}
     <Badge variant="secondary" class="px-1.5 text-micro font-bold uppercase {user.status === 'pending' ? 'bg-warning-soft text-warning-ink' : user.status === 'rejected' ? 'bg-danger-soft text-danger-ink' : 'bg-success-soft text-success-ink'}">{statusLabel(user)}</Badge>
   {:else}
-    <span class="whitespace-nowrap text-small text-muted-foreground max-mid:text-tiny">{$t.admin.noTelegramAccess}</span>
+    <span class="text-small text-muted-foreground max-mid:text-tiny">{$t.admin.noTelegramAccess}</span>
   {/if}
 {/snippet}
 
 {#snippet roleCell(user: User)}
-                {#if user.telegramId && !user.isAdmin}
-                  {@const role = $roleSelections[user.id] ?? user.role ?? 'reader'}
-                  <Select.Root type="single" value={role} disabled={$saving === user.id} onValueChange={v => handleRoleChange(user, v as UserRole)}>
-                    <Select.Trigger class="role-select bg-control-bg text-small max-mid:text-base" aria-label={$t.admin.role}>{roleLabel(role)}</Select.Trigger>
-                    <Select.Content>
-                      <Select.Item value="writer" label={$t.admin.roleWriter} />
-                      <Select.Item value="reader" label={$t.admin.roleReader} />
-                    </Select.Content>
-                  </Select.Root>
-                {/if}
+  {#if user.telegramId && !user.isAdmin}
+    {@const role = $roleSelections[user.id] ?? user.role ?? 'reader'}
+    <Select.Root type="single" value={role} disabled={$saving === user.id} onValueChange={v => handleRoleChange(user, v as UserRole)}>
+      <Select.Trigger class="bg-control-bg text-small" aria-label={$t.admin.role}>{roleLabel(role)}</Select.Trigger>
+      <Select.Content>
+        <Select.Item value="writer" label={$t.admin.roleWriter} />
+        <Select.Item value="reader" label={$t.admin.roleReader} />
+      </Select.Content>
+    </Select.Root>
+  {/if}
 {/snippet}
 
 {#snippet actionsCell(user: User)}
@@ -380,39 +409,43 @@
 {/snippet}
 
 {#snippet musicianCell(user: User)}
-                {#if $editorUserId === user.id}
-                  {@render MusicianEditor()}
-                {:else if user.musicianName}
-                  <div class="flex min-w-0 items-center justify-between gap-2">
-                    <div class="musician-summary flex min-w-0 flex-wrap items-center gap-2.25 max-mid:gap-1.75">
-                      <span class="musician-name text-body-lg font-semibold wrap-anywhere max-mid:text-small">{user.musicianName}</span>
-                      <span class="instrument-list flex flex-wrap items-center gap-1 max-mid:gap-0.75 max-mid:text-body-lg">
-                        {#if user.defaultInstruments?.length}
-                          {#each user.defaultInstruments as instrument}
-                            <span title={$t.instrument[instrument]}>{INSTRUMENT_ICONS[instrument]}</span>
-                          {/each}
-                        {:else}
-                          <span class="hint text-small text-muted-foreground">{$t.musicians.free}</span>
-                        {/if}
-                      </span>
-                    </div>
-                  </div>
-                {:else if user.status === 'pending'}
-                  <div class="approval-musician flex w-full min-w-0 flex-col items-start gap-1.75">
-                    {@render musicianSelect($approvalMusicianSelections[user.id] ?? '', v => ps().setApprovalSelection(user.id, v), $t.admin.accessOnly, true)}
-                    {#if $approvalMusicianSelections[user.id] === '__new__'}
-                      <Input class="bg-control-bg text-small max-mid:text-base" value={$approvalMusicianNames[user.id] ?? ''} oninput={event => ps().setApprovalName(user.id, event.currentTarget.value)} placeholder={$t.musicians.name} aria-label={$t.musicians.name} />
-                      {@render instrumentToggles($approvalMusicianInstruments[user.id] ?? [], instrument => ps().toggleApprovalInstrument(user.id, instrument))}
-                    {/if}
-                  </div>
-                {/if}
+  {#if $editorUserId === user.id}
+    {@render MusicianEditor()}
+  {:else if user.musicianName}
+    {@render musicianSummary(user)}
+  {:else if user.status === 'pending'}
+    <div class="approval-musician flex w-full min-w-0 flex-col items-start gap-1.75">
+      {@render musicianSelect($approvalMusicianSelections[user.id] ?? '', v => ps().setApprovalSelection(user.id, v), $t.admin.accessOnly, true)}
+      {#if $approvalMusicianSelections[user.id] === '__new__'}
+        <Input class="bg-control-bg text-small max-mid:text-base" value={$approvalMusicianNames[user.id] ?? ''} oninput={event => ps().setApprovalName(user.id, event.currentTarget.value)} placeholder={$t.musicians.name} aria-label={$t.musicians.name} />
+        {@render instrumentToggles($approvalMusicianInstruments[user.id] ?? [], instrument => ps().toggleApprovalInstrument(user.id, instrument))}
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet musicianSummary(user: User, compact = false)}
+  <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+    {#if !compact || user.musicianName !== displayName(user)}
+      <span class={cn('wrap-anywhere font-semibold', compact ? 'text-small' : 'text-body-lg')}>{user.musicianName}</span>
+    {/if}
+    {#if user.defaultInstruments?.length}
+      <span class="flex flex-wrap items-center gap-1">
+        {#each user.defaultInstruments as instrument}
+          <span title={$t.instrument[instrument]}>{INSTRUMENT_ICONS[instrument]}</span>
+        {/each}
+      </span>
+    {:else}
+      <span class="text-small text-muted-foreground">{$t.musicians.free}</span>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet musicianSelect(value: string, onChange: (value: string) => void, noneLabel: string, withNew: boolean)}
   {@const current = value || NONE}
   <Select.Root type="single" value={current} onValueChange={v => onChange(v === NONE ? '' : v)}>
     <Select.Trigger class="musician-select w-full bg-control-bg text-small max-mid:text-base" aria-label={$t.musicians.title}>
-      {current === NONE ? noneLabel : current === '__new__' ? $t.admin.newMusician : `${$t.admin.mergeMusician}: ${musicians.find(m => m.id === current)?.musicianName ?? ''}`}
+      <span class="min-w-0 truncate">{current === NONE ? noneLabel : current === '__new__' ? $t.admin.newMusician : `${$t.admin.mergeMusician}: ${musicians.find(m => m.id === current)?.musicianName ?? ''}`}</span>
     </Select.Trigger>
     <Select.Content>
       <Select.Item value={NONE} label={noneLabel} />
