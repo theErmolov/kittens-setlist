@@ -68,9 +68,9 @@
   // Data Table: rows are the users in their stored display order; the cells are snippets below.
   const columns = $derived<ColumnDef<User>[]>([
     { id: 'person', header: $t.admin.person, meta: { cellClass: 'min-w-0 whitespace-normal' }, cell: ({ row }) => renderSnippet(personCell, row.original) },
-    { id: 'status', header: $t.admin.status, cell: ({ row }) => renderSnippet(statusCell, row.original) },
-    { id: 'role', header: $t.admin.role, cell: ({ row }) => renderSnippet(roleCell, row.original) },
     { id: 'musician', header: $t.musicians.title, meta: { cellClass: 'min-w-0 whitespace-normal' }, cell: ({ row }) => renderSnippet(musicianCell, row.original) },
+    { id: 'role', header: $t.admin.role, cell: ({ row }) => renderSnippet(roleCell, row.original) },
+    { id: 'status', header: $t.admin.status, meta: { headClass: 'text-right', cellClass: 'text-right' }, cell: ({ row }) => renderSnippet(statusCell, row.original) },
     { id: 'actions', header: '', meta: { cellClass: 'w-16' }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
   ]);
   const table = createSvelteTable<User>({
@@ -323,14 +323,20 @@
     <Item.Group class="gap-2" aria-label={$t.admin.users}>
       {#each orderedUsers as user (user.id)}
         <Item.Root role="listitem" variant="outline" size="xs" {...dragProps(user)}
-          class={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start bg-card', isDragTarget(user) && 'shadow-[inset_0_2px_var(--primary)]')}>
-          {@render personCell(user, true)}
-          <ButtonRow justify="end">
-            {@render roleCell(user)}
-            {@render actionsCell(user)}
-          </ButtonRow>
+          class={cn('bg-card', isDragTarget(user) && 'shadow-[inset_0_2px_var(--primary)]')}>
+          <div class="grid min-w-0 flex-[1_1_16rem] grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-center gap-2">
+            {@render personCell(user, true)}
+            <div class="min-w-0">
+              {#if user.musicianName && $editorUserId !== user.id}{@render musicianSummary(user, true)}{/if}
+            </div>
+          </div>
+          <div class="ml-auto grid min-h-10 shrink-0 grid-cols-[6.5rem_5.75rem_2.5rem] items-center gap-2">
+            <div>{@render roleCell(user)}</div>
+            <div class="text-right leading-tight">{@render statusCell(user)}</div>
+            <div>{@render actionsCell(user)}</div>
+          </div>
           {#if $editorUserId === user.id || (!user.musicianName && user.status === 'pending')}
-            <div class="col-span-2 min-w-0 border-t pt-2">
+            <div class="w-full min-w-0 border-t pt-2">
               <div class="max-w-sm">{@render musicianCell(user)}</div>
             </div>
           {/if}
@@ -354,28 +360,18 @@
 />
 
 {#snippet personCell(user: User, compact = false)}
-  <div class={cn('flex min-w-0 items-center gap-2', compact && 'items-start')}>
+  <div class="flex min-w-0 items-center gap-2">
     {#if $canDrag}
       <span class="w-4 shrink-0 select-none text-muted-foreground" class:cursor-grab={!!user.musicianName} title={user.musicianName ? $t.admin.dragToReorder : undefined}>{user.musicianName ? '⠿' : ''}</span>
     {/if}
-    {#if user.photoUrl || (!compact && hasAvatars)}
+    {#if hasAvatars}
       <span class="size-8 shrink-0">
         {#if user.photoUrl}<img class="size-full rounded-full" src={user.photoUrl} alt="" />{/if}
       </span>
     {/if}
-    <div class="min-w-0">
-      <div class={cn('flex min-w-0 items-baseline gap-x-2', compact ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap')}>
-        <span class={cn('max-w-full font-semibold', compact ? 'wrap-anywhere text-small' : 'shrink-0 truncate text-body-lg')} title={displayName(user)}>{displayName(user)}</span>
-        {#if user.username}<span class="max-w-full truncate text-small text-muted-foreground" title="@{user.username}">@{user.username}</span>{/if}
-      </div>
-      {#if compact}
-        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {#if user.musicianName && $editorUserId !== user.id}
-            {@render musicianSummary(user, true)}
-          {/if}
-          {@render statusCell(user)}
-        </div>
-      {/if}
+    <div class={cn('flex min-w-0 items-baseline gap-x-2', compact ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap')}>
+      <span class={cn('max-w-full font-semibold', compact ? 'wrap-anywhere text-small' : 'shrink-0 truncate text-body-lg')} title={displayName(user)}>{displayName(user)}</span>
+      {#if user.username}<span class="max-w-full truncate text-small text-muted-foreground" title="@{user.username}">@{user.username}</span>{/if}
     </div>
   </div>
 {/snippet}
@@ -394,7 +390,7 @@
   {#if user.telegramId && !user.isAdmin}
     {@const role = $roleSelections[user.id] ?? user.role ?? 'reader'}
     <Select.Root type="single" value={role} disabled={$saving === user.id} onValueChange={v => handleRoleChange(user, v as UserRole)}>
-      <Select.Trigger class="bg-control-bg text-small" aria-label={$t.admin.role}>{roleLabel(role)}</Select.Trigger>
+      <Select.Trigger class="bg-control-bg text-small max-mid:w-full" aria-label={$t.admin.role}>{roleLabel(role)}</Select.Trigger>
       <Select.Content>
         <Select.Item value="writer" label={$t.admin.roleWriter} />
         <Select.Item value="reader" label={$t.admin.roleReader} />
@@ -426,9 +422,7 @@
 
 {#snippet musicianSummary(user: User, compact = false)}
   <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-    {#if !compact || user.musicianName !== displayName(user)}
-      <span class={cn('wrap-anywhere font-semibold', compact ? 'text-small' : 'text-body-lg')}>{user.musicianName}</span>
-    {/if}
+    <span class={cn('wrap-anywhere font-semibold', compact ? 'text-small' : 'text-body-lg')}>{user.musicianName}</span>
     {#if user.defaultInstruments?.length}
       <span class="flex flex-wrap items-center gap-1">
         {#each user.defaultInstruments as instrument}
