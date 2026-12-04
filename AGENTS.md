@@ -2,46 +2,23 @@
 
 Band setlist manager. SvelteKit SPA + AWS Lambda + DynamoDB.
 
-## 🚨 Hard rules — no exceptions
+## Publishing and deployments
 
-- **NEVER run `git commit`, `git push`, `sam build`, `sam deploy`, or any deployment command** unless the user's current message explicitly asks for it (e.g. "commit", "push", "commit and push"). Do not do it as a follow-up step after finishing code changes.
-- Deployment is always through **commit → push → CI/CD**. Never invoke `sam deploy` directly.
+- **Run `git commit` or `git push` only when the user's current message explicitly authorizes it.**
+- Deploy the frontend and backend only through GitHub Actions. Changes on `main` trigger the applicable workflows according to their path filters. The workflows also support manual runs in GitHub Actions. Keep `sam build` and `sam deploy` in the backend workflow.
+- The owner can run explicitly authorized one-off data migrations from their own machine. Follow the migration script's instructions. Application and infrastructure releases still go through Actions.
 
-## Memory
+## Project context
 
-Project context and preferences live in the `.claude/` directory. Read at the start of every session:
-- [.claude/memory/project.md](.claude/memory/project.md) — current state, what's built, what's next
-- [.claude/memory/feedback.md](.claude/memory/feedback.md) — preferences, gotchas, decisions
+Read [project notes](.claude/memory/project.md) and [project preferences](.claude/memory/feedback.md) at the start of each session. See the [README](README.md) for local setup, [TESTING.md](TESTING.md) for verification, and [docs-migration.md](docs-migration.md) for architecture.
 
-## Tech Stack
+## Tech stack
 
-- **Svelte 5** runes mode — `$derived`/`$effect` for derived values and side effects, **no `$:`**
-- **State architecture** — backend data → **TanStack Query** (`@tanstack/svelte-query`; `src/lib/query/`); any UI state (filters, tabs, modals, form drafts, drag state) → **Zustand** vanilla stores (`src/lib/store/`, consumed via `useStore` from `$lib/store/bridge`). No component-local `$state`, no prop drilling. See `docs-migration.md`. `src/lib/api.ts` is only called from `queryFn`/`mutationFn`. **Reload cache and offline reading:** the catalog queries (musicians, songs, setlists and rehearsals — the lists AND every setlist/rehearsal in full — plus the logged-in user, and nothing about other people, finances, audit or presence) are persisted in IndexedDB (`src/lib/query/persist.ts`, `PersistQueryClientProvider` in `+layout.svelte`) for up to a year. A reload shows the previous data at once and refetches it in the background (restored data is marked stale, never dropped); `src/lib/query/offline.ts` fetches everything once per page load (after the first paint) so the app is readable offline, even days later — the service worker serves the app itself (it never caches API data). Everything is discarded on logout, on a different login token and on every new app version (`version` from `$app/environment` is the cache `buster`; the new service worker takes over at once and deletes the old version's files), so a changed API/data shape never meets old data. Admin data (people, budget, audit) is online-only. Writes need a connection.
-- **SvelteKit** `@sveltejs/adapter-static` (SPA, `fallback: '200.html'`)
-- **AWS Lambda** (Node 22, arm64) + API Gateway + DynamoDB (5 tables)
-- API URL: `https://bw1e6cey18.execute-api.eu-central-1.amazonaws.com/prod`
-- Deploy: `sam build && sam deploy --profile personal --parameter-overrides TelegramBotToken=... SuperadminTelegramId=...`
-- **UI kit** — shadcn-svelte (`src/components/ui`) on Tailwind v4 (`src/app.css`); shadcn tokens are mapped onto the app's CSS custom properties (see `docs-migration.md`). Custom domain components (song table, loading cat, lyrics overlay) keep scoped styles.
-- **Always use `browser` from `$app/environment`** to guard any `localStorage` access
-
-## Local dev setup
-
-`.env` is gitignored and must be created manually on each new machine:
-```
-PUBLIC_API_URL=https://bw1e6cey18.execute-api.eu-central-1.amazonaws.com/prod
-```
-
-Then `npm install && npm run dev`.
-
-**Local API instead of AWS (config toggle):** add `VITE_DEV_MOCK=1` to `.env` and `npm run dev` also starts the REAL API — the same handlers as the Lambda (`api/src`), reloaded when they change — on `http://localhost:8787`, with a local DynamoDB emulator (dynalite) instead of AWS, and the app uses it instead of `PUBLIC_API_URL` (`api/dev/local-server.mjs`, started by `vite.config.ts`). You are logged in as a local admin, so every page incl. `/admin` works without Telegram or AWS. Data is stored in `api/.dev-data` (git-ignored) and survives restarts; the first start seeds it from `api/dev/mock-data.json` (a copy of the real data: `MOCK_SNAPSHOT_TOKEN=<admin auth_token> npm run mock:snapshot`, git-ignored) or, without it, from built-in samples (`api/dev/sample-data.mjs`); `npm run mock:reset` deletes the data so the next start seeds it again. Every response is delayed by 300 ms like a real network (`LOCAL_API_LATENCY_MS=0` turns it off); nothing leaves your machine (receipts/S3 and Telegram do not work). It only works under `npm run dev`. Remove the line (or set it to `0`) to use the real backend.
-
-## Local dev auth
-
-Telegram widget only works on `kittens.band`. Workaround:
-1. Log in on `kittens.band` → DevTools → Local Storage → copy `auth_token`
-2. Paste it into `localhost:5173` Local Storage, reload
-
-Token lasts 180 days.
+- **Svelte 5** runes mode. Use `$derived` and `$effect` for derived values and side effects. Avoid legacy `$:`.
+- **State** goes through TanStack Query for backend data and vanilla Zustand stores for UI state. Consume stores via `useStore` from `$lib/store/bridge`. Keep feature UI state out of component-local `$state` and avoid prop drilling. Use query functions and mutations for API calls.
+- **SvelteKit** uses `@sveltejs/adapter-static` with `200.html` as the SPA fallback. The API uses API Gateway, Node 22 Lambda on arm64, and DynamoDB. Infrastructure is defined in [template.yaml](template.yaml).
+- **UI** uses shadcn-svelte and Tailwind v4 with tokens in `src/app.css`.
+- **Always guard `localStorage` access with `browser` from `$app/environment`.**
 
 ## Base path gotcha
 
@@ -51,7 +28,7 @@ The app is served at the domain root on CloudFront (`paths.base` is empty).
 
 ## Emoji — MANDATORY RULE
 
-All emoji render as Google Noto Color Emoji SVGs (self-hosted in `static/emoji/`, named by Unicode codepoint e.g. `1f3b8.svg`). A `MutationObserver` in `+layout.svelte` uses `@twemoji/api` to replace emoji text with `<img>` tags pointing to local SVGs.
+All emoji render as Google Noto Color Emoji SVGs (self-hosted in `static/emoji/`, named by Unicode codepoint e.g. `1f3b8.svg`). A `MutationObserver` in `src/components/shared/AppShell.svelte` uses `@twemoji/api` to replace emoji text with `<img>` tags pointing to local SVGs.
 
 **Every emoji used anywhere in the UI must have its SVG pre-downloaded. Missing SVGs produce 404s. Whenever you add or change an emoji in any `.svelte` or `.ts` file, run this immediately:**
 
@@ -82,9 +59,9 @@ Before implementing UI, inspect the closest existing page/form and reuse its com
 
 - **Button size — one size everywhere:** every button-like control (shadcn `Button`, `IconButton`, `Toggle`/`ToggleGroup` items, `Select` triggers) and every `Input` is exactly 40px tall (`h-10`; icon buttons 40×40). Never override height/size per page (`h-auto`, `h-8`, `size-8`, vertical padding to resize…). The sizes are defined once in `src/components/ui/{button,toggle,select,input}`. Primary list-page actions use the default `Button` (purple, semibold text); icon-only actions use `IconButton` with a tooltip. Badges, progress segments and table cells are not buttons and keep their own sizes.
 - **Button spacing:** buttons in a row/group are always 8px apart (`gap-2`), in the top nav, the page-controls bar and every toolbar.
-- **Typography and colours:** use the app font and CSS variables from `src/routes/+layout.svelte`. Explicitly match form-control typography to the reference control; browser defaults can differ from surrounding text. Do not invent a feature-specific font, button scale, or colour palette.
-- **Page structure:** the selected navigation item already names a top-level list page. Do not repeat that name as a visible heading (e.g. Setlists/Rehearsals or an admin subsection). Keep meaningful detail, section, and modal headings. Put the main list creation action at the top right; omit an empty action row when the user cannot create. Use the shared `page-shell` class for the setlists list, rehearsals list, and admin shell: 1000px max width and the rehearsal page’s responsive padding. Keep these containers on one shared rule rather than copying widths per page.
-- **Loading:** every page/content loading indicator uses `$components/shared/LoadingCat.svelte`, which owns horizontal and vertical centring in the viewport below the app navigation (independent of page wrappers, tables, and toolbars), rotation, an accessible translated status, and reduced-motion support. Do not introduce ellipses, “Loading…”/“Загрузка…”, or a new spinner for these states. Preserve explicit saving/uploading feedback for actions. Check loaders inside tables, admin sections, and mobile layouts too.
+- **Typography and colours:** use the app fonts declared in `src/app.html` and the CSS tokens in `src/app.css`. Explicitly match form-control typography to the reference control; browser defaults can differ from surrounding text. Do not invent a feature-specific font, button scale, or colour palette.
+- **Page structure:** the selected navigation item already names a top-level list page. Do not repeat that name as a visible heading (e.g. Setlists/Rehearsals or an admin subsection). Keep meaningful detail, section, and modal headings. Follow the existing top navigation and mobile action bar for list creation. Hide creation controls when the user cannot create. The setlist and rehearsal lists use the same full-width calendar layout. The admin shell uses the shared `page-shell` class.
+- **Loading:** use `$components/shared/LoadingCat.svelte` for page and content loading. It centers the indicator below app navigation by default and supports inline placement inside a section. Preserve the translated status, reduced-motion support and explicit saving or uploading feedback. Check loaders inside tables, admin sections and mobile layouts.
 - **Forms:** show fields users need to make a decision. Infer technical settings such as timezone when possible. Do not add optional fields merely because the data model supports them. Reuse the nearest established modal layout, action order, spacing, validation, disabled/busy behavior, and dismissal behavior. Maintain associated labels and keyboard access.
 - **Modal consistency:** use `src/components/backlog/SongEditModal.svelte` (built on shadcn `Dialog`) as the reference for song and rehearsal dialogs. Match its `var(--surface)` panel, 1px `var(--border)` outline, 16px desktop corners, 1.2rem/700 title, muted uppercase field labels (`.82rem`, weight 600, `.04em` letter spacing), 1rem normal-case app-font controls with `var(--bg)` background, `var(--text)` text, 9px padding and 7px corners, and primary/secondary button colors, weight, and sizing. When labels wrap controls, explicitly reset control text styling so uppercase/weight/tracking do not leak into entered values. On mobile, dialogs fill the viewport edge to edge and text inputs stay at least 16px. Form-specific widths may differ to fit their content. Before finishing a form, compare labels, control text, colors, spacing, and buttons with the reference at desktop and mobile sizes in light and dark themes.
 - **Dates:** avoid ambiguous numeric date displays. Use the app's localized `formatDate` helper for display; where an explicit numeric entry is needed, use `DD.MM.YYYY` plus a calendar picker as in `RehearsalForm.svelte`. Store dates as ISO values. Keep input text at least 16px on mobile to avoid focus zoom.
@@ -95,8 +72,8 @@ Before implementing UI, inspect the closest existing page/form and reuse its com
 
 ### Rehearsal-specific decisions
 
-- The calendar is one shared component (`PlanCalendar`) on both the setlists and rehearsals pages: every day shows its setlists (emoji) and rehearsals (start-time chips). Clicking a day selects it (state in `calendarStore`, shared by both pages) and filters the page's list; if the day only has items of the other kind, the app switches to that page.
-- The list is a calendar with a side panel on the right (below the calendar on mobile). By default no day is selected and the panel shows "Ближайшие" (upcoming rehearsals); selecting a day swaps the panel to that day's rehearsals, and a "Clear" button in the calendar header (visible only while a day is selected) goes back to the upcoming list. Calendar days are coloured by time (past muted, today highlighted).
+- The calendar is one shared component (`PlanCalendar`) on both the setlists and rehearsals pages: days show setlist emoji and, for users with rehearsal access, rehearsal start-time chips. Busy days use a `+N` overflow count. Clicking a day selects it (state in `calendarStore`, shared by both pages) and filters the page's list; if the day only has items of the other kind, the app switches to that page.
+- The calendar sits to the left of the list and above it on mobile. By default no day is selected and the list shows "Ближайшие" (upcoming rehearsals). Selecting a day shows that day's rehearsals. The clear-selection button in the calendar header returns to the upcoming list. Calendar days are coloured by time (past muted, today highlighted).
 - Rehearsals are available to admins and writers. Linked-event participants include guests, not just permanent band musicians; attendees are selected by default.
 - Planning exposes date and start time, without end-time or timezone fields. Timezone is inferred.
 - A new rehearsal defaults to the nearest upcoming event. Its linked-setlist dropdown includes today/future events, followed by undated ones; dated options appear furthest-future first and include their dates. Editing preserves the existing linked event, including a past event.
@@ -108,10 +85,9 @@ Before implementing UI, inspect the closest existing page/form and reuse its com
 - **Guest musicians** — not pre-registered; typed inline in the song edit modal; stored as extra keys in `song.musicians` whose names don't match any `BandMusician`
 - **Backlog filter** — Musicians filter is AND (all selected must appear); Instruments filter is OR but scoped: if musicians selected → only their instruments count, otherwise any musician's
 - **Breaks** — stored as `SetlistEntry` with `breakMinutes` set and no `songId`; hidden in setlist editor while musician filter is active
-- **Setlist polling** — `refetchInterval` on the query; the editor store keeps only a `local` layout override merged over the query result (`effectiveLayout`), held while dragging and for 3 s after a drop so polls can't jerk rows; stage polling skips update if entries are identical (2 s)
-- **Category labels** — `top`=💩 По говну, `mid`=🎵 Середняк, `low`=🧪 Андеграунд
-- **Add-to-setlist flow** (`SongTable`/`SongRow`) — only "open" setlists are offered (`isSetlistOpen`: not more than 24h past `date`+`startTime`; no date = always open). Exactly 1 open setlist → auto-add, no popup; 0 or >1 → picker popup. Adding is idempotent (skips if song already in setlist) but always plays a 1 s green checkmark flash on the row (`.add-flash`). Picker is add-only (no toggle/remove). Mobile has a togglable "📋 В сетлист" mode in the bottom bar (row tap adds instead of edits); desktop uses the per-row 📋 button. Mobile Progress toggle lives inside the filter panel.
-- **Setlist subsets ("сеты")** — `Setlist.subsets?: SetlistSubset[]` + `SetlistEntry.subsetId?`, edited only in `SetlistEditor.svelte` (stage view is display-only). **Invariant the editor must maintain on every mutation**: entries with a `subsetId` sit contiguously at the top of `entries`, grouped in `subsets[]` order, followed by the unassigned pool — `order` is renumbered 0..N every time via `rebuildEntries()`. Nothing else (stage view, `unplayedToBottom`, played-marking) needs to know about subsets because physical order already encodes the grouping. "Quick-set mode" (`activeSubsetId` state): tapping a song row toggles it in/out of the active subset instead of editing; dragging is disabled while active. Adding a song auto-sorts the subset via `sortSubset()` (`src/lib/subsetSort.ts`) unless `subset.manualSort` is set (flips true once the user drags within a subset). The sort minimizes instrument changes across musicians (vocals excluded) chained off up to 2 anchor songs — the previous subset's tail, or the most recently played songs for the first subset.
+- **Live updates** use the room heartbeat described in [project notes](.claude/memory/project.md#presence-and-polling). The editor holds its local layout while dragging or saving and for a short grace period after a drop so background updates cannot jerk rows.
+- **Add to setlist** in `SongTable.svelte` offers only open setlists via `isSetlistOpen`. A setlist is open through 24 hours after its scheduled start. Undated setlists stay open. Exactly one open setlist means direct add, otherwise show the picker. Adding is idempotent and flashes a checkmark. On mobile the add mode uses row taps.
+- **Sets** use `Setlist.subsets` and `SetlistEntry.subsetId`. `buildSetlistLayout()` reads the persisted order of set headers, songs and breaks. `normalizeSetlistLayout()` assigns their shared sequential order. Older records without header positions render set blocks first, then unassigned rows. In quick-set mode a row tap toggles membership and the regular drag-mode rules still apply. New members are auto-sorted with `sortSubset()` until the set has a manual order. The sort excludes vocals and uses up to two preceding anchor songs.
 
 ## Key files
 

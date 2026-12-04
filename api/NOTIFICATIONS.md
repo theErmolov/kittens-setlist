@@ -32,9 +32,9 @@ and database boundaries. Tests do not send real messages.
 
 Group delivery is enabled for `RehearsalGroupChatId` (default: musicians group
 «Котятки-музыканты», `-1003138570084`). Empty disables the rehearsal worker.
-Personal digests, manual requests and preference controls are available to all
-approved Telegram accounts. Automatic preparation also requires a linked musician
-who attends and has songs to prepare. No messages go to pending/rejected users.
+Personal notifications require an approved Telegram account. Preparation digests
+also require a linked musician with work to do at an upcoming rehearsal they attend.
+Approved readers can receive digests and use Telegram stop/resume controls.
 
 One EventBridge Scheduler cron runs every ten minutes (`ReminderCheckMinutes=10`).
 One-minute and hourly checks remain configurable (`1` or `60`), with flexible
@@ -52,6 +52,8 @@ via TTL; each user's preference/latest control pointer does not expire.
 - The 24h group reminder uses the configured scheduler slot before that deadline. An announcement
   sent in that same slot already carries the logistics, so do not duplicate it.
   Failed or missed runs never send a late logistical reminder.
+- Group announcements and reminders use Telegram's clickable `date_time` entity for
+  the scheduled start, calculated in the rehearsal's timezone.
 - Announced rehearsals' date/time/timezone/location/end-time changes,
   cancellation, restoration and deletion are reported on the next scheduler check.
   Ordinary song, attendance, note and progress edits do not create group posts.
@@ -63,8 +65,9 @@ via TTL; each user's preference/latest control pointer does not expire.
   Past predecessors remain in the calculation so grouping stays stable after a
   rehearsal finishes. No automatic personal delivery outside the 24–72h window.
 - The group button `А мне чё учить?` sends a fresh digest immediately, even while
-  automatic reminders are disabled. Expired/cancelled rehearsals, unlinked users,
-  absent musicians, other group chats and unapproved users cannot request personal data.
+  automatic reminders are disabled. The button must point to an upcoming,
+  uncancelled rehearsal in the configured group, and the linked musician must
+  attend an upcoming rehearsal in its preparation group.
 - A successful request records timestamps per covered rehearsal. Skip automatic
   preparation if every relevant rehearsal was requested within 48h of the
   **projected** reminder time (exactly 48h also skips). A new unrequested rehearsal
@@ -73,31 +76,24 @@ via TTL; each user's preference/latest control pointer does not expire.
 - Digests read live learning progress, include only assigned attending musicians,
   and deduplicate songs. Queue/structure → learn; mastering → polish; ready is
   included only when `RehearsalSong.refreshFor` explicitly names the musician.
-  This legacy refresh marker is independent of progress; the song-details checkbox has been removed.
-  Empty explicit requests show “Всё готово — учить ничего не нужно.” in a Telegram modal without sending a private message; automatic empty digests skip.
-  Readers get a catalog link; rehearsal access rules remain enforced by the app.
+  Existing rehearsal records may still carry this marker.
+  Empty explicit requests show “Всё готово — учить ничего не нужно.” in a Telegram modal.
+  Automatic empty digests are skipped. Readers get a catalog link.
 
-## Rollout reset
+## Delivery history
 
-`NotificationDeliveryVersion=rollout-20261013` starts a fresh delivery/request
-namespace. Existing upcoming rehearsals are reannounced to the musicians group
-and preparation eligibility is recalculated, without changing rehearsal
-`createdAt`, dates, progress, attendance or opt-out preferences. Existing
-rehearsals older than an hour are eligible on the next check. Trial records
-remain for diagnostics and expire via TTL; only the current version/current
-chat is used for changes and deduplication. Keeping the version fixed prevents
-subsequent deployments from resetting history again.
-
-Successful requests and repeated taps dismiss the Telegram spinner without a
-popup or toast. Errors use non-modal callback feedback. Stop/resume saves the
-preference as before.
+`NotificationDeliveryVersion` scopes rehearsal delivery and request history.
+Changing it makes upcoming rehearsals eligible for fresh announcements and
+recalculates preparation eligibility. User preferences survive the change.
+Keep the configured value stable between routine deployments.
 
 ## Personal controls and delivery failures
 
-The personal setting on the catalog and rehearsal list and `GET/PATCH
-/notification-preferences` control automatic personal reminders. Auth approval
-notifications and group posts are independent. Manual preparation requests remain
-available while opted out.
+The personal setting on the rehearsal list uses `GET/PATCH /notification-preferences`
+to control automatic personal reminders. Readers can use the Telegram buttons.
+Auth approval notifications and group posts are independent. Manual preparation
+requests remain available while opted out. Successful manual requests and
+duplicate taps dismiss the Telegram spinner. Errors use non-modal callback feedback.
 Changing the app switch also updates the latest private message's stop/resume
 button, retaining its navigation link. A deleted message or Telegram failure does
 not prevent saving the preference; no new message is sent for a setting change.
