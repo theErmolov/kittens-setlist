@@ -17,7 +17,7 @@
   import { noteStore } from '$lib/store/shell';
   import { dragModeStore } from '$lib/store/drag';
   import { online } from '$lib/online';
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import LearningProgress from '$components/shared/LearningProgress.svelte';
   import DetailLoading from '$components/shared/DetailLoading.svelte';
@@ -34,7 +34,8 @@
   import type { Rehearsal, RehearsalDraft, RehearsalSong, LearningStage } from '$lib/types';
   import * as api from '$lib/api';
   import { showToast } from '$lib/store/toast';
-  import { isAuthError } from '$lib/apiError';
+  import { PresenceController, rehearsalRoom } from '$lib/presence';
+  import { startPresencePolling } from '$lib/query/presencePolling';
   import { keys, rehearsalQuery, setlistQuery, setlistsQuery, songsQuery, musiciansQuery } from '$lib/query/queries';
   import { useCreateRehearsal, useUpdateRehearsal, useDeleteRehearsal, useUpdateRehearsalProgress } from '$lib/query/rehearsals';
   import { useStore } from '$lib/store/bridge';
@@ -45,16 +46,13 @@
   import { useSyncEntryToCatalog } from '$lib/query/setlistEditor';
   import type { Song } from '$lib/types';
 
-  const REHEARSAL_POLL_MS = 2000;
-  // Declared before the query: TanStack evaluates `refetchInterval` as soon as the query is created.
   let writes = 0; // saves in flight in this window (reorders queue up, so `busy` alone does not cover them)
   const writing = () => writes > 0 || detail.getState().busy || detail.getState().dragIndex !== null;
   const qc = useQueryClient();
   const id = $derived(page.params.id!);
   const enabled = $derived(!$authLoading && $canAccessRehearsals);
   // No focus refetch: it must not replace the optimistic order while background saves are in flight.
-  // Polled every 2 s (see the timer in onMount) so changes made in another window show up. While this window is writing or dragging, a poll returns the cached data instead of
-  // fetching, so it never replaces the optimistic state.
+  // Keep optimistic data on other refetches while this window is writing or dragging.
   const rehearsalQ = createQuery(() => {
     const rid = id;
     return {
@@ -171,18 +169,15 @@
   });
   let cancelDrag: (() => void) | undefined;
   onDestroy(() => cancelDrag?.());
-  // Own timer instead of `refetchInterval`: after the app has been idle (a suspended phone, a hidden tab, a paused or failed request) TanStack's timer and paused fetches
-  // could leave polling dead for good. This one keeps ticking, and coming back to the front polls at once, replacing a fetch that got stuck.
-  onMount(() => {
-    const poll = (cancelRefetch: boolean) => {
-      if (document.hidden || !enabled || isAuthError(rehearsalQ.error) || (!cancelRefetch && rehearsalQ.isFetching)) return;
-      void rehearsalQ.refetch({ cancelRefetch });
+  $effect(() => {
+    if (!enabled) return;
+    const presence = new PresenceController(rehearsalRoom(id));
+    presence.start();
+    const stopPolling = startPresencePolling(presence, rehearsalQ, () => !writing());
+    return () => {
+      stopPolling();
+      presence.stop();
     };
-    const timer = setInterval(() => poll(false), REHEARSAL_POLL_MS);
-    const onShow = () => poll(true);
-    document.addEventListener('visibilitychange', onShow);
-    window.addEventListener('online', onShow);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('online', onShow); };
   });
   function reorder(from: number, to: number) {
     if (!rehearsal || busy || rehearsal.cancelled || !$online || filtering || from === to || to < 0 || to >= rehearsal.songs.length) return;

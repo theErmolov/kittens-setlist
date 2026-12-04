@@ -3,7 +3,6 @@
   import LinkifiedText from '$components/shared/LinkifiedText.svelte';
   import { onMount, untrack } from 'svelte';
   import { createQuery } from '@tanstack/svelte-query';
-  import { isAuthError } from '$lib/apiError';
   import { isEventLongOver } from '$lib/utils';
   import type { Song, Category, SetlistEntry } from '$lib/types';
   import { Button } from '$components/ui/button';
@@ -21,6 +20,7 @@
   import FilterChips from '$components/shared/FilterChips.svelte';
   import { lang, t } from '$lib/i18n';
   import { PresenceController, setlistRoom } from '$lib/presence';
+  import { startPresencePolling } from '$lib/query/presencePolling';
   import { clockEmoji, formatDuration, addMinutes, cn, entryMinutes } from '$lib/utils';
   import { base } from '$app/paths';
   import { countByMusician, guestMusicianNames } from '$lib/musicianStats';
@@ -38,8 +38,6 @@
 
   const canMark = stageCanMark;
   const stageChip = chip;
-  // Everyone polls every 2 s.
-  const POLL_MS = 2000;
 
   const setlistQ = createQuery(() => stageSetlistQuery(setlistId));
   const musiciansQ = createQuery(() => ({ ...musiciansQuery(), enabled: $stageIsApproved }));
@@ -71,26 +69,17 @@
   const { setCategoryFilter, setSelectedMusician, toggleFilterOpen, toggleUnplayedToBottom, setPolling, setMarking, setLyricsSong, setNoteSong } = stageStore.getState();
 
   onMount(() => {
+    const clockTimer = setInterval(() => stageStore.getState().tick(), 1000);
+    return () => clearInterval(clockTimer);
+  });
+
+  $effect(() => {
     const presence = new PresenceController(setlistRoom(setlistId), 'setlist');
     presence.start();
-    const clockTimer = setInterval(() => stageStore.getState().tick(), 1000);
-    // Own poll timer instead of `refetchInterval`: after the app has been idle (a suspended phone, a hidden tab, a paused or failed request) TanStack's timer could stay
-    // dead for good. This one keeps ticking and coming back to the front polls at once, replacing a fetch that got stuck.
-    let pollTimer: ReturnType<typeof setTimeout>;
-    const poll = (cancelRefetch: boolean) => {
-      if (!pollingOn || document.hidden || isAuthError(setlistQ.error) || (!cancelRefetch && setlistQ.isFetching)) return;
-      void setlistQ.refetch({ cancelRefetch });
-    };
-    const schedule = () => {
-      pollTimer = setTimeout(() => { poll(false); schedule(); }, POLL_MS);
-    };
-    schedule();
-    const onShow = () => poll(true);
-    document.addEventListener('visibilitychange', onShow);
-    window.addEventListener('online', onShow);
+    const stopPolling = startPresencePolling(presence, setlistQ, () => pollingOn);
     return () => {
-      presence.stop(); clearInterval(clockTimer); clearTimeout(pollTimer);
-      document.removeEventListener('visibilitychange', onShow); window.removeEventListener('online', onShow);
+      stopPolling();
+      presence.stop();
     };
   });
 

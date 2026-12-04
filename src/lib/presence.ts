@@ -1,11 +1,11 @@
 /**
- * Presence: lightweight heartbeats so a collaborative view polls only when
- * another user who can mutate the shared resource is also viewing it.
+ * Presence: lightweight heartbeats to adjust polling based on who is viewing
+ * the same resource.
  *
- * Each open view (backlog, setlist editor, stage) creates a PresenceController
+ * Each collaborative view creates a PresenceController
  * that heartbeats every 20s. The heartbeat response lists the *other* live
  * viewers; if none can change shared data or the current author’s private notes,
- * the data poller is paused.
+ * the view can pause or slow its data polling.
  * Heartbeat failures fall back to polling (graceful degradation against an old
  * backend).
  *
@@ -32,6 +32,7 @@ export type { PresenceScope, PresenceState };
 /** Room strings are the DynamoDB partition key: the shared resource being viewed. */
 export const BACKLOG_ROOM = 'backlog';
 export function setlistRoom(id: string): string { return `setlist:${id}`; }
+export function rehearsalRoom(id: string): string { return `rehearsal:${id}`; }
 
 /** Per-tab client id. sessionStorage is scoped to a single tab (survives reload,
  * not shared with other tabs), so two tabs of the same user are distinct clients
@@ -54,7 +55,7 @@ export class PresenceController {
   private stopped = false;
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private room: string, private scope: PresenceScope) {}
+  constructor(private room: string, private scope?: PresenceScope) {}
 
   /** The heartbeat result lives in the query cache; `lastOk` is true while the latest heartbeat succeeded. */
   private get key() { return presenceHeartbeatQuery(this.room, getPresenceClientId()).queryKey; }
@@ -98,6 +99,7 @@ export class PresenceController {
       // 401/403: the token can't use presence — stop heartbeating instead of retrying forever.
       if (isAuthError(err) && this.timer) { clearInterval(this.timer); this.timer = null; }
     }
+    if (this.stopped || !this.scope) return;
     presenceStore.getState().setIndicator({
       scope: this.scope,
       state: this.lastOk ? (this.others.length > 0 ? 'withOthers' : 'alone') : 'off',
@@ -111,7 +113,7 @@ export class PresenceController {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('pagehide', this.onPageHide);
     leavePresence(this.room, getPresenceClientId());
-    presenceStore.getState().setIndicator({ state: 'off', scope: this.scope });
+    if (this.scope) presenceStore.getState().setIndicator({ state: 'off', scope: this.scope });
     queryClient.removeQueries({ queryKey: this.key });
   }
 }
