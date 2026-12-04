@@ -16,7 +16,7 @@ Read [project notes](.claude/memory/project.md) and [project preferences](.claud
 
 - **Svelte 5** runes mode. Use `$derived` and `$effect` for derived values and side effects. Avoid legacy `$:`.
 - **State** goes through TanStack Query for backend data and vanilla Zustand stores for UI state. Consume stores via `useStore` from `$lib/store/bridge`. Keep feature UI state out of component-local `$state` and avoid prop drilling. Use query functions and mutations for API calls.
-- **SvelteKit** uses `@sveltejs/adapter-static` with `200.html` as the SPA fallback. The API uses API Gateway, Node 22 Lambda on arm64, and DynamoDB. Infrastructure is defined in [template.yaml](template.yaml).
+- **SvelteKit** uses `@sveltejs/adapter-static` with `200.html` as the SPA fallback. The API uses API Gateway, Node.js 26 Lambda on arm64, and DynamoDB. Infrastructure is defined in [template.yaml](template.yaml).
 - **UI** uses shadcn-svelte and Tailwind v4 with tokens in `src/app.css`.
 - **Always guard `localStorage` access with `browser` from `$app/environment`.**
 

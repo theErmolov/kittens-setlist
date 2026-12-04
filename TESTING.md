@@ -1,6 +1,6 @@
 # Tests
 
-Use Node 22. Dependencies must be installed in both packages:
+Use Node.js 26. Dependencies must be installed in both packages:
 
 ```sh
 npm ci

@@ -53,7 +53,7 @@ export async function startLocalApi({ log = console.info } = {}) {
   // 3. the handler, rebuilt on change
   const require = createRequire(import.meta.url);
   const bundle = join(dataDir, 'handler.cjs');
-  const options = { entryPoints: [join(root, 'src/index.ts')], bundle: true, platform: 'node', target: 'node22', outfile: bundle, logLevel: 'warning' };
+  const options = { entryPoints: [join(root, 'src/index.ts')], bundle: true, platform: 'node', target: 'node26', outfile: bundle, logLevel: 'warning' };
   let loaded;
   const load = () => { // a half-written or broken bundle keeps the previous handler
     try { delete require.cache[bundle]; loaded = require(bundle).handler ?? loaded; } catch (err) { console.error('[local api] could not load the rebuilt handler:', err.message); }

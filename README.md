@@ -4,7 +4,7 @@ Band setlist manager with a song catalog, rehearsal planning and a live stage vi
 
 ## Local development
 
-Use Node 22. Install dependencies in both packages for the local API and the full test suite.
+Use Node.js 26. Install dependencies in both packages for the local API and the full test suite.
 
 ```sh
 npm ci

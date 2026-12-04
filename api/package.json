@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "commonjs",
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node26 --outfile=dist/index.js",
     "check": "tsc --noEmit",
     "test": "tsc && node --test test/*.test.mjs"
   },
@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "dynalite": "^4.0.0",
     "esbuild": "^0.24.0",
     "typescript": "^5.9.0"
