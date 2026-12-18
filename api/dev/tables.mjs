@@ -20,6 +20,7 @@ export const TABLES = [
   table('kittens-audit-log', 'pk', 'sk'),
   table('kittens-rehearsals', 'id'),
   table('kittens-budget', 'id'),
+  table('kittens-inventory', 'id'),
   table('kittens-presence-v2', 'room', 'clientId'),
   table('kittens-personal-comments', 'scope', 'key'),
 ];

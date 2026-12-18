@@ -3,7 +3,7 @@
  * To swap the backend, only this file needs to change.
  */
 import { PUBLIC_API_URL } from '$env/static/public';
-import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, PresenceEntry } from '$lib/types';
+import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, InventoryCategory, InventoryFields, InventoryItem, PresenceEntry } from '$lib/types';
 import { getToken } from '$lib/auth';
 import { ApiError } from '$lib/apiError';
 export { ApiError, isAuthError } from '$lib/apiError';
@@ -170,6 +170,25 @@ export async function getAuditLog(limit: number, cursor?: string): Promise<{ ite
   const params = new URLSearchParams({ limit: String(limit) });
   if (cursor) params.set('cursor', cursor);
   return req(`/auth/audit-log?${params}`);
+}
+
+// ─── Inventory (admin only) ─────────────────────────────────────────────────────
+
+export async function getInventory(): Promise<InventoryItem[]> {
+  return req('/inventory');
+}
+
+/** Creates `count` items with consecutive numbers; returns them in number order. */
+export async function addInventoryItems(input: InventoryFields & { category: InventoryCategory; count: number }): Promise<InventoryItem[]> {
+  return req('/inventory', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateInventoryItem(id: string, fields: InventoryFields): Promise<InventoryItem> {
+  return req(`/inventory/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(fields) });
+}
+
+export async function deleteInventoryItem(id: string): Promise<void> {
+  await req(`/inventory/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 // ─── Budget (admin only) ────────────────────────────────────────────────────────

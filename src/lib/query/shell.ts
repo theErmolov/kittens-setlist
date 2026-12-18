@@ -6,7 +6,7 @@
 import { createMutation, queryOptions, useQueryClient } from '@tanstack/svelte-query';
 import * as api from '$lib/api';
 import { keys } from './queries';
-import type { BudgetEntry } from '$lib/types';
+import type { BudgetEntry, InventoryFields, InventoryItem } from '$lib/types';
 
 // ─── Presence heartbeat ───────────────────────────────────────────────────────
 
@@ -81,6 +81,30 @@ export function useBudgetMutations() {
     onSuccess: (url: string) => { window.open(url, '_blank'); },
   }));
   return { add, update, remove, uploadReceipt, openReceipt };
+}
+
+// ─── Inventory ────────────────────────────────────────────────────────────────
+
+export function useInventoryMutations() {
+  const qc = useQueryClient();
+  const upsert = (saved: InventoryItem[]) => qc.setQueryData<InventoryItem[]>(keys.inventory, old => {
+    const byId = new Map((old ?? []).map(i => [i.id, i]));
+    for (const item of saved) byId.set(item.id, item);
+    return [...byId.values()];
+  });
+  const add = createMutation(() => ({
+    mutationFn: (input: Parameters<typeof api.addInventoryItems>[0]) => api.addInventoryItems(input),
+    onSuccess: upsert,
+  }));
+  const update = createMutation(() => ({
+    mutationFn: ({ id, fields }: { id: string; fields: InventoryFields }) => api.updateInventoryItem(id, fields),
+    onSuccess: (item: InventoryItem) => upsert([item]),
+  }));
+  const remove = createMutation(() => ({
+    mutationFn: (id: string) => api.deleteInventoryItem(id),
+    onSuccess: (_: void, id: string) => qc.setQueryData<InventoryItem[]>(keys.inventory, old => (old ?? []).filter(i => i.id !== id)),
+  }));
+  return { add, update, remove };
 }
 
 // ─── Notification preferences ──────────────────────────────────────────────────

@@ -73,7 +73,7 @@ export interface AuditLogEntry {
   action: string;
   actorTelegramId: string;
   actorName: string;
-  entityType: 'song' | 'setlist' | 'musician' | 'setlist_entry' | 'user' | 'budget' | 'rehearsal';
+  entityType: 'song' | 'setlist' | 'musician' | 'setlist_entry' | 'user' | 'budget' | 'rehearsal' | 'inventory';
   entityId: string;
   entityName: string;
   summary: string;
@@ -140,6 +140,31 @@ export interface DebtEntry extends BudgetBase {
 }
 
 export type BudgetEntry = IncomeEntry | ExpenseEntry | DebtEntry;
+
+// ─── Inventory ────────────────────────────────────────────────────────────────
+// Mirrors api/src/lib/types.ts — keep in sync.
+
+export type InventoryCategory = 'xlr' | 'jack' | 'power' | 'extension' | 'usb' | 'ethernet' | 'mic' | 'stand' | 'charger' | 'gear';
+export type InventoryStatus = 'ok' | 'faulty' | 'lost' | 'retired';
+
+export interface InventoryItem {
+  /** The label code, e.g. "XL-014": category prefix + per-category number. Immutable once printed. */
+  id: string;
+  category: InventoryCategory;
+  number: number;
+  status: InventoryStatus;
+  name?: string;
+  lengthM?: number;
+  kind?: string;
+  sockets?: number;
+  note?: string;
+  createdAt: string;
+  createdBy: string;
+  updatedAt?: string;
+}
+
+/** Fields an admin edits; the server assigns the code and number. */
+export type InventoryFields = Pick<InventoryItem, 'status' | 'name' | 'lengthM' | 'kind' | 'sockets' | 'note'>;
 
 // ─── Presence ─────────────────────────────────────────────────────────────────
 // Mirrors api/src/lib/types.ts — keep in sync.

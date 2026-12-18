@@ -7,6 +7,7 @@ import { notificationPreferencesHandler } from './handlers/notification-preferen
 export { rehearsalNotificationsHandler } from './handlers/rehearsal-notifications.js';
 import { rehearsalsHandler } from './handlers/rehearsals.js';
 import { budgetHandler } from './handlers/budget.js';
+import { inventoryHandler } from './handlers/inventory.js';
 import { authHandler, resolveAuth } from './handlers/auth.js';
 import { presenceHandler } from './handlers/presence.js';
 import { onlinePresenceHandler } from './handlers/online-presence.js';
@@ -77,6 +78,11 @@ const route = async (event: APIGatewayProxyEventV2) => {
   if (path.startsWith('/budget')) {
     if (!user!.isAdmin) return err('Forbidden', 403);
     return budgetHandler(event, path, user!);
+  }
+  // Inventory (band gear with printed labels) is managed in the admin area
+  if (path === '/inventory' || path.startsWith('/inventory/')) {
+    if (!user!.isAdmin) return err('Forbidden', 403);
+    return inventoryHandler(event, path, user!);
   }
   if (isPresence) return presenceHandler(event, path, user);
   if (path.startsWith('/musicians')) return musiciansHandler(event, path, user!);

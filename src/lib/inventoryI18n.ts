@@ -1,0 +1,51 @@
+import { derived } from 'svelte/store';
+import { lang } from './i18n';
+
+const strings = {
+  en: {
+    add: 'Add gear', search: 'Code or name, e.g. XL14',
+    empty: 'Nothing here yet. Add the first item and it gets its number automatically.', noMatches: 'Nothing matches the search.',
+    categories: { xlr: 'XLR cables', jack: 'Jack cables', power: 'Power cables', extension: 'Extension cords', usb: 'USB cables', ethernet: 'Ethernet', mic: 'Microphones', stand: 'Stands', charger: 'USB chargers', gear: 'Single gear' },
+    groups: { cables: 'Cables', mic: 'Microphones', stand: 'Stands', charger: 'USB chargers', gear: 'Single gear' },
+    allGroups: 'Everything', facets: { group: 'What', type: 'Cable type', length: 'Length' },
+    filters: 'Filters', clearFilters: 'Clear filters', showResults: 'Show {n}', removeFilter: 'Remove filter',
+    kindLabels: { jack: 'Plugs', power: 'Plug', usb: 'Plugs', stand: 'Holds' } as Record<string, string>,
+    kinds: { straight: 'Straight–straight', angled: 'L–straight', angledBoth: 'L–L', mic: 'Microphone', speaker: 'Speaker', guitar: 'Guitar', keys: 'Keyboard', music: 'Sheet music' } as Record<string, string>,
+    nameRequired: 'Say what it is, e.g. Behringer XR18 or Percussion bag.', gearPlaceholder: 'e.g. Behringer XR18, mixer router, a pedal, percussion bag',
+    statuses: { ok: 'Working', faulty: 'Faulty', lost: 'Lost', retired: 'Retired' },
+    cols: { code: 'Code', item: 'Item', status: 'Status', note: 'Note' },
+    category: 'Category', name: 'Model / description', nameGear: 'What is it', namePlaceholder: 'Optional', lengthM: 'Length, m',
+    sockets: 'Sockets', socketsShort: '{n} sockets', note: 'Note', status: 'Status', quantity: 'How many',
+    willGet: 'Label', willGetMany: 'Labels', codeHint: 'The number is assigned on save and never changes.',
+    saveError: 'Could not save. Your input is still here.', addTitle: 'New gear', editTitle: 'Edit {code}', save: 'Save', saving: 'Saving…', cancel: 'Cancel', close: 'Close',
+    invalidLength: 'Enter the length in metres, e.g. 5 or 1,5.', invalidSockets: 'Enter a whole number of sockets.', invalidQuantity: 'Enter a quantity from 1 to {max}.',
+    doneTitle: 'Added', doneHint: 'Print these labels. Cables get a flag with the code on each end.', addMore: 'Add more',
+    copyLabel: 'Copy label text', copyAll: 'Copy all labels', copied: 'Copied', flag: 'Flag on each end', sticker: 'Sticker',
+    edit: 'Edit', markAs: 'Mark as {status}', remove: 'Delete',
+    deleteConfirm: 'Delete {code}? If the item is just out of use, mark it Retired instead so its number is never given to another item.',
+  },
+  ru: {
+    add: 'Добавить', search: 'Номер или название, например XL14',
+    empty: 'Пока ничего нет. Добавьте первую вещь — номер присвоится сам.', noMatches: 'Ничего не нашлось.',
+    categories: { xlr: 'XLR', jack: 'Джек–джек', power: 'Питание', extension: 'Удлинители', usb: 'USB', ethernet: 'Ethernet', mic: 'Микрофоны', stand: 'Стойки', charger: 'USB-зарядки', gear: 'Штучное' },
+    groups: { cables: 'Кабели', mic: 'Микрофоны', stand: 'Стойки', charger: 'USB-зарядки', gear: 'Штучное' },
+    allGroups: 'Всё', facets: { group: 'Что ищем', type: 'Тип кабеля', length: 'Длина' },
+    filters: 'Фильтры', clearFilters: 'Сбросить фильтры', showResults: 'Показать: {n}', removeFilter: 'Убрать фильтр',
+    kindLabels: { jack: 'Штекеры', power: 'Разъём', usb: 'Разъёмы', stand: 'Под что' } as Record<string, string>,
+    kinds: { straight: 'Прямой–прямой', angled: 'Г–прямой', angledBoth: 'Г–Г', mic: 'Микрофон', speaker: 'Колонка', guitar: 'Гитара', keys: 'Клавиши', music: 'Пюпитр' } as Record<string, string>,
+    nameRequired: 'Укажите, что это, например Behringer XR18 или сумка перкуссии.', gearPlaceholder: 'Например, Behringer XR18, роутер микшера, педаль, сумка перкуссии',
+    statuses: { ok: 'Рабочий', faulty: 'Неисправен', lost: 'Потерян', retired: 'Списан' },
+    cols: { code: 'Номер', item: 'Что это', status: 'Статус', note: 'Заметка' },
+    category: 'Категория', name: 'Модель / описание', nameGear: 'Что это', namePlaceholder: 'Необязательно', lengthM: 'Длина, м',
+    sockets: 'Розеток', socketsShort: 'розеток: {n}', note: 'Заметка', status: 'Статус', quantity: 'Сколько штук',
+    willGet: 'Наклейка', willGetMany: 'Наклейки', codeHint: 'Номер присваивается при сохранении и больше не меняется.',
+    saveError: 'Не удалось сохранить. Введённое осталось на месте.', addTitle: 'Новая вещь', editTitle: 'Редактировать {code}', save: 'Сохранить', saving: 'Сохранение…', cancel: 'Отмена', close: 'Закрыть',
+    invalidLength: 'Укажите длину в метрах, например 5 или 1,5.', invalidSockets: 'Укажите целое число розеток.', invalidQuantity: 'Укажите количество от 1 до {max}.',
+    doneTitle: 'Добавлено', doneHint: 'Напечатайте наклейки. На кабель — флажок с номером на каждый конец.', addMore: 'Добавить ещё',
+    copyLabel: 'Скопировать текст наклейки', copyAll: 'Скопировать все наклейки', copied: 'Скопировано', flag: 'Флажок на каждый конец', sticker: 'Наклейка',
+    edit: 'Редактировать', markAs: 'Отметить: {status}', remove: 'Удалить',
+    deleteConfirm: 'Удалить {code}? Если вещь просто больше не используется, лучше поставить статус «Списан» — тогда её номер не достанется другой вещи.',
+  },
+};
+
+export const inventoryText = derived(lang, value => strings[value]);

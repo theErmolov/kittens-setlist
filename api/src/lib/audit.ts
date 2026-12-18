@@ -15,6 +15,7 @@ export type AuditAction =
   | 'setlist.reorder'
   | 'user.approve' | 'user.reject' | 'user.role_change' | 'user.merge' | 'user.musician_remove'
   | 'budget.create' | 'budget.update' | 'budget.delete'
+  | 'inventory.create' | 'inventory.update' | 'inventory.delete'
   | 'rehearsal.create' | 'rehearsal.update' | 'rehearsal.delete' | 'rehearsal.progress_update';
 
 // Flip any action to false to silence it without changing handler code
@@ -51,9 +52,12 @@ export const AUDIT_ACTIONS: Record<AuditAction, boolean> = {
   'budget.create': true,
   'budget.update': true,
   'budget.delete': true,
+  'inventory.create': true,
+  'inventory.update': true,
+  'inventory.delete': true,
 };
 
-export type EntityType = 'song' | 'setlist' | 'musician' | 'setlist_entry' | 'user' | 'budget' | 'rehearsal';
+export type EntityType = 'song' | 'setlist' | 'musician' | 'setlist_entry' | 'user' | 'budget' | 'rehearsal' | 'inventory';
 
 export interface AuditLogEntry {
   pk: string;

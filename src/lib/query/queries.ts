@@ -19,6 +19,7 @@ export const keys = {
   users: ['users'] as const,
   audit: ['audit-log'] as const,
   budget: ['budget'] as const,
+  inventory: ['inventory'] as const,
   receipt: (entryId: string) => ['budget', 'receipt', entryId] as const,
   onlinePresence: ['online-presence'] as const,
   notificationPreferences: ['notification-preferences'] as const,
@@ -32,6 +33,7 @@ export const rehearsalsQuery = () => queryOptions({ queryKey: keys.rehearsals, q
 export const rehearsalQuery = (id: string) => queryOptions({ queryKey: keys.rehearsal(id), queryFn: () => api.getRehearsal(id) });
 export const usersQuery = () => queryOptions({ queryKey: keys.users, queryFn: api.getUsers });
 export const budgetQuery = () => queryOptions({ queryKey: keys.budget, queryFn: api.getBudget });
+export const inventoryQuery = () => queryOptions({ queryKey: keys.inventory, queryFn: api.getInventory });
 export const notificationPreferencesQuery = () => queryOptions({ queryKey: keys.notificationPreferences, queryFn: api.getNotificationPreferences });
 export const onlinePresenceQuery = () => queryOptions({ queryKey: keys.onlinePresence, queryFn: api.getOnlinePresence, refetchInterval: pollUnlessDenied(10_000) });
 

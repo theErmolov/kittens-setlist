@@ -32,6 +32,7 @@
           {@render navLink(`${base}/admin`, $t.admin.users, path === '/admin' || path === '/admin/')}
           {@render navLink(`${base}/admin/audit`, $t.admin.auditLog, path.startsWith('/admin/audit'))}
           {@render navLink(`${base}/admin/budget`, $t.nav.budget, path.startsWith('/admin/budget'))}
+          {@render navLink(`${base}/admin/inventory`, $t.nav.inventory, path.startsWith('/admin/inventory'))}
           {@render navLink('https://antispam.kittens.band/', $t.nav.antispam, false, true)}
         </NavigationMenu.List>
       </NavigationMenu.Root>

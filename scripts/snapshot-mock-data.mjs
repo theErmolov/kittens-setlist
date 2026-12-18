@@ -31,8 +31,8 @@ async function get(path, optional = false) {
 }
 
 console.log('Fetching from', base);
-const [me, users, musicians, songs, setlistList, rehearsalList, budget, notificationPreferences] = await Promise.all([
-  get('/auth/me'), get('/auth/users', true), get('/musicians'), get('/songs'), get('/setlists'), get('/rehearsals', true), get('/budget', true), get('/notification-preferences', true),
+const [me, users, musicians, songs, setlistList, rehearsalList, budget, inventory, notificationPreferences] = await Promise.all([
+  get('/auth/me'), get('/auth/users', true), get('/musicians'), get('/songs'), get('/setlists'), get('/rehearsals', true), get('/budget', true), get('/inventory', true), get('/notification-preferences', true),
 ]);
 // The setlist list holds summaries only: fetch each setlist in full.
 const setlists = await Promise.all(setlistList.map(sl => get(`/setlists/${sl.id}`)));
@@ -48,7 +48,7 @@ for (let page = 0; page < 5; page++) {
   if (!cursor) break;
 }
 
-const snapshot = { takenAt: new Date().toISOString(), me, users, musicians, songs, setlists, rehearsals, budget, audit, notificationPreferences };
+const snapshot = { takenAt: new Date().toISOString(), me, users, musicians, songs, setlists, rehearsals, budget, inventory: inventory ?? [], audit, notificationPreferences };
 // Categories the backend returned nothing for (empty or not allowed) get plausible generated data, built from what WAS fetched.
 snapshot.generated = fillMissing(snapshot);
 if (snapshot.generated.length) console.log('Generated (nothing fetched):', snapshot.generated.join(', '));

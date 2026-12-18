@@ -18,6 +18,7 @@ Globals:
         SESSIONS_TABLE: !Ref SessionsTable
         AUDIT_LOG_TABLE: !Ref AuditLogTable
         BUDGET_TABLE: !Ref BudgetTable
+        INVENTORY_TABLE: !Ref InventoryTable
         REHEARSALS_TABLE: !Ref RehearsalsTable
         PERSONAL_COMMENTS_TABLE: !Ref PersonalCommentsTable
         PRESENCE_TABLE: !Ref PresenceTable
@@ -113,6 +114,8 @@ Resources:
             TableName: !Ref AuditLogTable
         - DynamoDBCrudPolicy:
             TableName: !Ref BudgetTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref InventoryTable
         - DynamoDBCrudPolicy:
             TableName: !Ref PresenceTable
         - DynamoDBCrudPolicy:
@@ -339,6 +342,20 @@ Resources:
     DeletionPolicy: Retain
     Properties:
       TableName: kittens-budget
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  # ─── Inventory — band gear; the key is the printed label code (e.g. XL-014) ──
+  InventoryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      TableName: kittens-inventory
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id

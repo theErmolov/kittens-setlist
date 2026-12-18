@@ -48,7 +48,7 @@ const strings = {
       backlog: 'Catalog',
       setlists: 'Setlists',
       musicians: 'Musicians',
-      budget: 'Budget',
+      budget: 'Budget', inventory: 'Inventory',
       rehearsals: 'Rehearsals', admin: 'Admin', media: 'Media', mediaStorage: 'Media storage', antispam: 'Anti-spam',
     },
     musicians: {
@@ -284,7 +284,7 @@ const strings = {
       roleWriter: 'Writer',
       roleReader: 'Reader',
       auditEntities: {
-        song: 'Song', setlist: 'Setlist', musician: 'Musician', setlist_entry: 'Entry', user: 'User', rehearsal: 'Rehearsal', budget: 'Budget',
+        song: 'Song', setlist: 'Setlist', musician: 'Musician', setlist_entry: 'Entry', user: 'User', rehearsal: 'Rehearsal', budget: 'Budget', inventory: 'Gear',
       },
     },
     budget: {
@@ -365,7 +365,7 @@ const strings = {
       backlog: 'Каталог',
       setlists: 'Сетлисты',
       musicians: 'Музыканты',
-      budget: 'Бюджет',
+      budget: 'Бюджет', inventory: 'Инвентарь',
       rehearsals: 'Репетиции', admin: 'Админ', media: 'Медиа', mediaStorage: 'Медиахранилище', antispam: 'Антиспам',
     },
     musicians: {
@@ -605,7 +605,7 @@ const strings = {
       roleWriter: 'Редактор',
       roleReader: 'Читатель',
       auditEntities: {
-        song: 'Песня', setlist: 'Сетлист', musician: 'Музыкант', setlist_entry: 'Запись', user: 'Пользователь', rehearsal: 'Репетиция', budget: 'Бюджет',
+        song: 'Песня', setlist: 'Сетлист', musician: 'Музыкант', setlist_entry: 'Запись', user: 'Пользователь', rehearsal: 'Репетиция', budget: 'Бюджет', inventory: 'Инвентарь',
       },
     },
     budget: {

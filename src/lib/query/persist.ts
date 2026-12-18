@@ -17,8 +17,9 @@ const RESTORE_TIMEOUT_MS = 3000;
 // Offline use must survive days (a gig, a rehearsal room without signal); a new app version drops it anyway (`buster`).
 const MAX_AGE_MS = 365 * 24 * 3600 * 1000;
 
-/** Only these resources (and the current user, below) are kept on the device: nothing about other people, finances, audit or presence. */
-const PERSISTED_ROOTS = new Set(['musicians', 'songs', 'setlists', 'rehearsals']);
+/** Only these resources (and the current user, below) are kept on the device: nothing about other people, finances, audit or presence.
+ *  Inventory is kept so gear can be looked up by its label at a venue without a connection. */
+const PERSISTED_ROOTS = new Set(['musicians', 'songs', 'setlists', 'rehearsals', 'inventory']);
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

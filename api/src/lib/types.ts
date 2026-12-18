@@ -135,6 +135,28 @@ export interface DebtEntry extends BudgetBase {
 
 export type BudgetEntry = IncomeEntry | ExpenseEntry | DebtEntry;
 
+// ─── Inventory ────────────────────────────────────────────────────────────────
+// Mirrors src/lib/types.ts — keep in sync.
+
+export type InventoryCategory = 'xlr' | 'jack' | 'power' | 'extension' | 'usb' | 'ethernet' | 'mic' | 'stand' | 'charger' | 'gear';
+export type InventoryStatus = 'ok' | 'faulty' | 'lost' | 'retired';
+
+export interface InventoryItem {
+  /** The label code, e.g. "XL-014": category prefix + per-category number. Immutable once printed. */
+  id: string;
+  category: InventoryCategory;
+  number: number;
+  status: InventoryStatus;
+  name?: string;        // model or short description
+  lengthM?: number;     // cables and extension cords
+  kind?: string;        // plug type (cables) or what a stand holds
+  sockets?: number;     // extension cords
+  note?: string;
+  createdAt: string;    // ISO 8601, server-set
+  createdBy: string;    // actor telegramId, server-set
+  updatedAt?: string;
+}
+
 // ─── Presence ─────────────────────────────────────────────────────────────────
 // Mirrors src/lib/types.ts — keep in sync.
 

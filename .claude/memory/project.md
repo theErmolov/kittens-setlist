@@ -23,3 +23,10 @@ type: project
 The sort in `src/lib/subsetSort.ts` excludes vocals. For each musician, adjacent songs cost one change when their instrument differs. One skipped song also costs one, even if the musician returns to the same instrument. Two or more skipped songs cost zero. Keep this distinction when adjusting the heuristic.
 
 Use `src/lib/setlistLayout.ts` for persisted row order and `src/lib/store/setlistEditor.ts` for drag and quick-set actions. Preserve legacy layouts without header positions.
+
+## Inventory
+
+- Band gear lives at `/admin/inventory` (admin-only UI and API, `/inventory`, table `kittens-inventory`). The key is the printed label code: a 2-letter category prefix + per-category number (`XL-014`); the label reads `🐱 XL-014`, cables get a flag with the code on both ends.
+- Categories are fixed in code (`src/lib/inventory.ts`, prefixes mirrored in `api/src/lib/inventory.ts`, a test checks parity) with per-category fields (length, sockets, and a `kind`: plug type for cables, what a stand holds). Only gear we have many look-alike pieces of gets its own prefix (cables, MC mics, ST stands, CH USB chargers — no extra fields, the name says fast/slow); one-of-a-kind gear shares `GR` and must have a name (mixer, router, pedals, DI, guitars…). Small percussion and accessories are not numbered: their bag is one GR item. Code, category and number never change after creation; new numbers continue after the category's highest one, so prefer the «Списан» status over deleting.
+- Inventory is kept in the offline query cache so gear can be looked up at a venue without a connection.
+- The inventory filter is faceted (`inventoryFacets` / `filterInventory` in `src/lib/inventory.ts`): a group first (cables, mics, stands, chargers, single gear), then only its properties — cable type, length (from the data, only after a group is chosen), plug/stand type (only for a single category in scope) — and status. OR within a facet, AND across; counts ignore the facet's own selection. Sidebar on mid/big, `FilterDrawer` on small; chosen values show as removable chips.

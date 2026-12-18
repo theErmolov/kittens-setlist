@@ -41,12 +41,17 @@ export async function startLocalApi({ log = console.info } = {}) {
   const existing = new Set((await client.send(new ListTablesCommand({}))).TableNames);
   for (const spec of TABLES) if (!existing.has(spec.TableName)) await client.send(new CreateTableCommand(spec));
 
-  // 2. the data (first start only)
-  if (!existing.has('kittens-people')) {
+  // 2. the data (first start, or a table added since the local data was made)
+  const firstStart = !existing.has('kittens-people');
+  const added = TABLES.some(spec => !existing.has(spec.TableName));
+  if (added) {
     const seed = buildSeed();
     const docs = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
     let count = 0;
-    for (const [TableName, items] of Object.entries(seed.items)) for (const Item of items) { await docs.send(new PutCommand({ TableName, Item })); count++; }
+    for (const [TableName, items] of Object.entries(seed.items)) {
+      if (!firstStart && existing.has(TableName)) continue;
+      for (const Item of items) { await docs.send(new PutCommand({ TableName, Item })); count++; }
+    }
     log(`[local api] seeded ${count} items from ${seed.source === 'snapshot' ? 'dev/mock-data.json (real-data snapshot)' : 'the built-in samples'}`);
   }
 

@@ -8,8 +8,9 @@ export const auditStrings = {
       title: 'Title', artist: 'Artist', category: 'Category', comment: 'Comment', lengthMinutes: 'Length (min)', archived: 'Archived',
       name: 'Name', date: 'Date', startTime: 'Start time', vibe: 'Vibe mode', defaultInstruments: 'Default instruments', sortOrder: 'Order', guest: 'Guest',
       amount: 'Amount (cents)', method: 'Method', person: 'Donor', spentBy: 'Spent by', description: 'Description', creditor: 'Owed to', paid: 'Paid off', setlistId: 'Setlist', receiptKey: 'Receipt',
+      status: 'Status', lengthM: 'Length (m)', kind: 'Type', sockets: 'Sockets', note: 'Note',
     },
-    values: { true: 'Yes', false: 'No', null: '—', top: '💩 Top', mid: '🎵 Mid', low: '🧪 Under', cash: 'Cash', transfer: 'Transfer', income: 'Income', expense: 'Expense', debt: 'Debt', reader: 'Reader', writer: 'Writer', approved: 'Approved', rejected: 'Rejected', pending: 'Pending' },
+    values: { true: 'Yes', false: 'No', null: '—', top: '💩 Top', mid: '🎵 Mid', low: '🧪 Under', cash: 'Cash', transfer: 'Transfer', income: 'Income', expense: 'Expense', debt: 'Debt', reader: 'Reader', writer: 'Writer', approved: 'Approved', rejected: 'Rejected', pending: 'Pending', ok: 'Working', faulty: 'Faulty', lost: 'Lost', retired: 'Retired', straight: 'Straight–straight', angled: 'L–straight', angledBoth: 'L–L', mic: 'Microphone', speaker: 'Speaker', guitar: 'Guitar', keys: 'Keyboard', music: 'Sheet music' },
     createdSong: 'Created song', createdSetlist: 'Created setlist', createdMusician: 'Added musician',
     added: 'Added', removed: 'Removed', updated: 'Updated', deleted: 'Deleted', noChanges: 'No changes',
     progress: 'Progress', comment: 'Comment', sharedComment: 'Shared setlist comment changed',
@@ -23,8 +24,9 @@ export const auditStrings = {
       title: 'Название', artist: 'Исполнитель', category: 'Категория', comment: 'Комментарий', lengthMinutes: 'Длительность (мин)', archived: 'В архиве',
       name: 'Имя', date: 'Дата', startTime: 'Начало', vibe: 'Вайбовый режим', defaultInstruments: 'Инструменты', sortOrder: 'Порядок', guest: 'Гость',
       amount: 'Сумма (центы)', method: 'Способ', person: 'Кто пожертвовал', spentBy: 'Кто потратил', description: 'Описание', creditor: 'Кому должны', paid: 'Погашено', setlistId: 'Сетлист', receiptKey: 'Чек',
+      status: 'Статус', lengthM: 'Длина (м)', kind: 'Тип', sockets: 'Розеток', note: 'Заметка',
     },
-    values: { true: 'Да', false: 'Нет', null: '—', top: '💩 По говну', mid: '🎵 Середняк', low: '🧪 Андеграунд', cash: 'Наличка', transfer: 'Перевод', income: 'Доход', expense: 'Расход', debt: 'Долг', reader: 'Читатель', writer: 'Редактор', approved: 'Одобрен', rejected: 'Отклонён', pending: 'Ожидает' },
+    values: { true: 'Да', false: 'Нет', null: '—', top: '💩 По говну', mid: '🎵 Середняк', low: '🧪 Андеграунд', cash: 'Наличка', transfer: 'Перевод', income: 'Доход', expense: 'Расход', debt: 'Долг', reader: 'Читатель', writer: 'Редактор', approved: 'Одобрен', rejected: 'Отклонён', pending: 'Ожидает', ok: 'Рабочий', faulty: 'Неисправен', lost: 'Потерян', retired: 'Списан', straight: 'Прямой–прямой', angled: 'Г–прямой', angledBoth: 'Г–Г', mic: 'Микрофон', speaker: 'Колонка', guitar: 'Гитара', keys: 'Клавиши', music: 'Пюпитр' },
     createdSong: 'Создана песня', createdSetlist: 'Создан сетлист', createdMusician: 'Добавлен музыкант',
     added: 'Добавлено', removed: 'Удалено', updated: 'Обновлено', deleted: 'Удалено', noChanges: 'Без изменений',
     progress: 'Прогресс', comment: 'Комментарий', sharedComment: 'Общий комментарий к сетлисту изменён',
@@ -82,7 +84,7 @@ function isJsonValue(value: string): boolean {
 export function formatLocalizedAuditSummary(entry: Pick<AuditLogEntry, 'action' | 'summary'>, lang: Lang): string {
   const text = auditStrings[lang], summary = entry.summary;
   const fixed: Record<string, string> = {
-    'обновлена': text.updated, 'обновлён': text.updated, 'удалена': text.deleted, 'удалён': text.deleted, 'no changes': text.noChanges,
+    'обновлена': text.updated, 'обновлён': text.updated, 'удалена': text.deleted, 'удалён': text.deleted, 'удалено': text.deleted, 'no changes': text.noChanges,
     'комментарий к сетлисту изменён': text.sharedComment,
     'создана репетиция': text.createdRehearsal, 'удалена репетиция': text.deletedRehearsal,
     'отменена репетиция': text.cancelledRehearsal, 'восстановлена репетиция': text.restoredRehearsal, 'обновлён план репетиции': text.updatedRehearsal,
@@ -95,6 +97,7 @@ export function formatLocalizedAuditSummary(entry: Pick<AuditLogEntry, 'action' 
     'setlist.song_remove': ['удалена: ', text.removed + ':'], 'user.merge': ['объединены пользователи ', text.merged],
     'setlist.entry_comment_update': ['комментарий: ', text.comment + ':'],
     'user.musician_remove': ['удалён статус музыканта ', text.removedMusician],
+    'inventory.create': ['добавлено ', text.added],
   };
   const prefix = prefixes[entry.action];
   if (prefix && summary.startsWith(prefix[0])) {

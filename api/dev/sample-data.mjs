@@ -90,9 +90,36 @@ const sampleBudget = [
   { id: "b4", kind: "debt", amount: 2e3, creditor: "\u0417\u0432\u0443\u043A\u043E\u0440\u0435\u0436\u0438\u0441\u0441\u0451\u0440", paid: true, paidAt: iso(-1), date: iso(-8), createdAt: iso(-8), createdBy: "1" },
   { id: "b5", kind: "income", amount: 8e3, method: "transfer", person: "\u0414\u043E\u043D\u0430\u0442", date: iso(-2), createdAt: iso(-2), createdBy: "1" }
 ];
+const inv = (category, prefix, number, extra = {}) => ({ id: `${prefix}-${String(number).padStart(3, "0")}`, category, number, status: "ok", createdAt: iso(-30), createdBy: "1", ...extra });
+const sampleInventory = [
+  inv("xlr", "XL", 1, { lengthM: 10 }),
+  inv("xlr", "XL", 2, { lengthM: 10 }),
+  inv("xlr", "XL", 3, { lengthM: 5, status: "faulty", note: "Трещит у разъёма" }),
+  inv("xlr", "XL", 4, { lengthM: 3 }),
+  inv("jack", "JK", 1, { lengthM: 6, kind: "straight" }),
+  inv("jack", "JK", 2, { lengthM: 3, kind: "angled" }),
+  inv("jack", "JK", 3, { lengthM: 0.3, kind: "angledBoth", name: "Патч" }),
+  inv("power", "PW", 1, { lengthM: 1.5, kind: "C13" }),
+  inv("power", "PW", 2, { lengthM: 1.5, kind: "C13", status: "lost" }),
+  inv("extension", "EX", 1, { lengthM: 5, sockets: 3 }),
+  inv("usb", "US", 1, { lengthM: 1, kind: "A–C" }),
+  inv("ethernet", "LN", 1, { lengthM: 15 }),
+  inv("mic", "MC", 1, { name: "Shure SM58" }),
+  inv("mic", "MC", 2, { name: "Shure SM58" }),
+  inv("stand", "ST", 1, { kind: "mic" }),
+  inv("stand", "ST", 2, { kind: "mic" }),
+  inv("stand", "ST", 3, { kind: "speaker" }),
+  inv("charger", "CH", 1, { name: "Педалборд 9 V" }),
+  inv("gear", "GR", 1, { name: "Behringer XR18" }),
+  inv("gear", "GR", 2, { name: "Роутер микшера" }),
+  inv("gear", "GR", 3, { name: "Колонка основная" }),
+  inv("gear", "GR", 4, { name: "Bluetooth-передатчик, 2× джек", note: "Стерео" }),
+  inv("gear", "GR", 5, { name: "Сумка перкуссии", note: "Бубен, шейкеры, кабаса" }),
+]
 export {
   sampleAudit,
   sampleBudget,
+  sampleInventory,
   sampleMe,
   sampleMusicians,
   sampleRehearsals,

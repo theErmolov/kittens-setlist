@@ -42,6 +42,7 @@ export function buildSeed() {
       'kittens-setlists': data.setlists,
       'kittens-rehearsals': data.rehearsals,
       'kittens-budget': data.budget,
+      'kittens-inventory': data.inventory?.length ? data.inventory : sample.sampleInventory,
       'kittens-audit-log': data.audit.map(a => ({ pk: 'audit', ...a })),
     },
   };
