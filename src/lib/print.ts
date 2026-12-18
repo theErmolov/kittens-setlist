@@ -2,7 +2,7 @@
 import type { PrintAgentInfo, PrintJob, PrintJobStatus } from '$lib/types';
 import { formatDate } from '$lib/utils';
 
-export const CENTER_MM = { default: 35, min: 20, max: 50 } as const;
+export const CENTER_MM = { default: 25, min: 20, max: 50 } as const;
 export const MAX_PRINT_LABELS = 100;
 /** The agent heartbeats every 15 s while it runs. */
 export const AGENT_ONLINE_MS = 45_000;

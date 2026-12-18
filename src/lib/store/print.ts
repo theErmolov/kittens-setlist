@@ -62,4 +62,5 @@ export const printStore = createStore<PrintState>(set => ({
   setRevokeAgent: revokeAgentId => set({ revokeAgentId }),
 }));
 
-persistChoices(printStore, 'print', ['centerInput', 'printName']);
+// 'print-v2': the default centre went from 35 to 25 mm; a remembered 35 from before must not override it.
+persistChoices(printStore, 'print-v2', ['centerInput', 'printName']);

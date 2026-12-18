@@ -15,7 +15,7 @@ export const PRINT_OFFSET = (HEAD_DOTS - PRINT_DOTS) / 2;
 /** Upstream measured 0.499 m as the longest printable area; leave room for the printer's own margins. */
 export const MAX_STRIP_MM = 450;
 
-export const CENTER_MM = { default: 35, min: 20, max: 50 } as const;
+export const CENTER_MM = { default: 25, min: 20, max: 50 } as const;
 
 export const mmToDots = (mm: number) => Math.round((mm * DPI) / 25.4);
 export const dotsToMm = (dots: number) => Math.round(((dots * 25.4) / DPI) * 10) / 10;
