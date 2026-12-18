@@ -3,7 +3,7 @@
  * To swap the backend, only this file needs to change.
  */
 import { PUBLIC_API_URL } from '$env/static/public';
-import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, InventoryCategory, InventoryFields, InventoryItem, PresenceEntry } from '$lib/types';
+import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, InventoryCategory, InventoryFields, InventoryItem, PresenceEntry, PrintAgentInfo, PrintJob, PrintJobDetail } from '$lib/types';
 import { getToken } from '$lib/auth';
 import { ApiError } from '$lib/apiError';
 export { ApiError, isAuthError } from '$lib/apiError';
@@ -189,6 +189,42 @@ export async function updateInventoryItem(id: string, fields: InventoryFields): 
 
 export async function deleteInventoryItem(id: string): Promise<void> {
   await req(`/inventory/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+// ─── Label printing (admin only) ────────────────────────────────────────────────
+
+export async function getPrintJobs(): Promise<PrintJob[]> {
+  return req('/print/jobs');
+}
+
+export async function getPrintJob(id: string): Promise<PrintJobDetail> {
+  return req(`/print/jobs/${encodeURIComponent(id)}`);
+}
+
+/** Renders the labels on the server and stores a draft: nothing prints until it is confirmed. */
+export async function createPrintJob(input: { itemIds: string[]; centerMm: number; printName: boolean }): Promise<PrintJobDetail> {
+  return req('/print/jobs', { method: 'POST', body: JSON.stringify(input) });
+}
+
+/** Sends a draft to the printer queue, or a failed/unknown job again. */
+export async function confirmPrintJob(id: string): Promise<PrintJob> {
+  return req(`/print/jobs/${encodeURIComponent(id)}/confirm`, { method: 'POST' });
+}
+
+export async function deletePrintJob(id: string): Promise<void> {
+  await req(`/print/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function getPrintAgents(): Promise<PrintAgentInfo[]> {
+  return req('/print/agents');
+}
+
+export async function approvePrintAgent(code: string): Promise<PrintAgentInfo> {
+  return req('/print/agents/approve', { method: 'POST', body: JSON.stringify({ code }) });
+}
+
+export async function revokePrintAgent(id: string): Promise<void> {
+  await req(`/print/agents/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 // ─── Budget (admin only) ────────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ export { rehearsalNotificationsHandler } from './handlers/rehearsal-notification
 import { rehearsalsHandler } from './handlers/rehearsals.js';
 import { budgetHandler } from './handlers/budget.js';
 import { inventoryHandler } from './handlers/inventory.js';
+import { printAgentHandler, printHandler } from './handlers/print.js';
 import { authHandler, resolveAuth } from './handlers/auth.js';
 import { presenceHandler } from './handlers/presence.js';
 import { onlinePresenceHandler } from './handlers/online-presence.js';
@@ -36,6 +37,9 @@ const route = async (event: APIGatewayProxyEventV2) => {
       body: '',
     };
   }
+
+  // The local print agent authenticates with its own token (paired once by an admin), not a user session
+  if (path.startsWith('/print/agent/')) return printAgentHandler(event, path);
 
   // Auth routes — public (no token required, handler enforces its own checks)
   if (path.startsWith('/auth')) return authHandler(event, path);
@@ -83,6 +87,11 @@ const route = async (event: APIGatewayProxyEventV2) => {
   if (path === '/inventory' || path.startsWith('/inventory/')) {
     if (!user!.isAdmin) return err('Forbidden', 403);
     return inventoryHandler(event, path, user!);
+  }
+  // Label printing belongs to the admin inventory
+  if (path.startsWith('/print/')) {
+    if (!user!.isAdmin) return err('Forbidden', 403);
+    return printHandler(event, path, user!);
   }
   if (isPresence) return presenceHandler(event, path, user);
   if (path.startsWith('/musicians')) return musiciansHandler(event, path, user!);

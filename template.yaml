@@ -19,6 +19,9 @@ Globals:
         AUDIT_LOG_TABLE: !Ref AuditLogTable
         BUDGET_TABLE: !Ref BudgetTable
         INVENTORY_TABLE: !Ref InventoryTable
+        PRINT_JOBS_TABLE: !Ref PrintJobsTable
+        PRINT_STRIPS_TABLE: !Ref PrintStripsTable
+        PRINT_AGENTS_TABLE: !Ref PrintAgentsTable
         REHEARSALS_TABLE: !Ref RehearsalsTable
         PERSONAL_COMMENTS_TABLE: !Ref PersonalCommentsTable
         PRESENCE_TABLE: !Ref PresenceTable
@@ -117,6 +120,12 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref InventoryTable
         - DynamoDBCrudPolicy:
+            TableName: !Ref PrintJobsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PrintStripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PrintAgentsTable
+        - DynamoDBCrudPolicy:
             TableName: !Ref PresenceTable
         - DynamoDBCrudPolicy:
             TableName: !Ref PersonalCommentsTable
@@ -140,6 +149,10 @@ Resources:
         Target: es2022
         EntryPoints:
           - src/index.ts
+        # The label renderer's wasm and font are embedded in the bundle (api/src/print/assets.ts).
+        Loader:
+          - .wasm=binary
+          - .ttf=binary
 
   # One serialized worker handles scheduled checks and immediate button callbacks.
   RehearsalNotificationsFunction:
@@ -192,6 +205,10 @@ Resources:
         Target: es2022
         EntryPoints:
           - src/index.ts
+        # The label renderer's wasm and font are embedded in the bundle (api/src/print/assets.ts).
+        Loader:
+          - .wasm=binary
+          - .ttf=binary
 
   NotificationsTable:
     Type: AWS::DynamoDB::Table
@@ -363,6 +380,60 @@ Resources:
       KeySchema:
         - AttributeName: id
           KeyType: HASH
+
+  # ─── Label printing (docs/printing.md) ───────────────────────────────────────
+  # Jobs (state + label metadata), their printer rasters (one item per strip, binary), and the paired Mac agents.
+  PrintJobsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      TableName: kittens-print-jobs
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  PrintStripsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      TableName: kittens-print-strips
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: jobId
+          AttributeType: S
+        - AttributeName: strip
+          AttributeType: S
+      KeySchema:
+        - AttributeName: jobId
+          KeyType: HASH
+        - AttributeName: strip
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  PrintAgentsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      TableName: kittens-print-agents
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
 
   # ─── Presence — who's viewing a resource right now (heartbeat + TTL) ──────────
   # Note: key was renamed setlistId → room (2026-08-19), so the table was renamed

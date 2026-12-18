@@ -20,11 +20,14 @@
   import { inventoryStore, emptyInventoryDraft } from '$lib/store/inventory';
   import { below } from '$lib/breakpoints';
   import { inventoryText } from '$lib/inventoryI18n';
+  import { printText } from '$lib/printI18n';
+  import { printStore } from '$lib/store/print';
   import { showToast } from '$lib/store/toast';
   import {
-    INVENTORY_CATEGORIES, INVENTORY_MAX_BATCH, INVENTORY_STATUSES, categoryDef, inputToFields, itemToInput, labelText, nextCodes,
+    INVENTORY_CATEGORIES, INVENTORY_GROUPS, INVENTORY_MAX_BATCH, INVENTORY_STATUSES, categoryDef, inputToFields, itemToInput, labelText, nextCodes,
   } from '$lib/inventory';
   import type { InventoryCategory, InventoryStatus } from '$lib/types';
+  import type { InventoryGroup } from '$lib/inventory';
 
   const st = inventoryStore.getState;
   const mutations = useInventoryMutations();
@@ -43,6 +46,13 @@
   else if (st().modal === 'add') seedAdd(st().lastCategory);
 
   const def = $derived(categoryDef($draft.category));
+  // Two steps: the group (one row), then — for groups with several categories, i.e. cables — the type.
+  const groupCategories = $derived(INVENTORY_CATEGORIES.filter(c => c.group === def.group));
+  function chooseGroup(group: InventoryGroup) {
+    if (group === def.group) return;
+    const last = categoryDef(st().lastCategory);
+    setDraft({ category: last.group === group ? last.id : INVENTORY_CATEGORIES.find(c => c.group === group)!.id });
+  }
   const quantity = $derived(Number($draft.quantityInput));
   const preview = $derived(editItem ? [editItem.id] : nextCodes(items, $draft.category, Number.isInteger(quantity) && quantity >= 1 && quantity <= INVENTORY_MAX_BATCH ? quantity : 1));
 
@@ -69,6 +79,13 @@
     } catch {
       st().setDraft({ saving: false, error: 'requestFailed' });
     }
+  }
+
+  /** Straight to printing what was just added (the print dialog replaces this one). */
+  function printCreated() {
+    const ids = st().created.map(i => i.id);
+    closeModal();
+    printStore.getState().openForItems(ids);
   }
 
   /** Same category and attributes again: the usual next step when labelling a box of cables. */
@@ -112,7 +129,7 @@
 
 <Dialog.Root open onOpenChange={open => { if (!open) closeModal(); }}>
   <Dialog.Content
-    class="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:max-w-140 max-mid:z-65 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:max-h-none max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
+    class="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:w-full mid:max-w-180 {$modal === 'add' ? 'mid:h-[min(47rem,calc(100dvh-2rem))]' : ''} max-mid:z-65 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:max-h-none max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
   >
     <Dialog.Header class="shrink-0 pr-8">
       <Dialog.Title class="text-title leading-tight font-bold">{title}</Dialog.Title>
@@ -135,7 +152,8 @@
           <Button variant="outline" size="lg" class="mr-auto max-mid:px-2.5 max-mid:text-small" onclick={() => copy($created.map(labelText).join('\n'))}>{$inventoryText.copyAll}</Button>
         {/if}
         <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={closeModal}>{$inventoryText.close}</Button>
-        <Button size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={addMore}>{$inventoryText.addMore}</Button>
+        <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={addMore}>{$inventoryText.addMore}</Button>
+        <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={printCreated}>🖨️&nbsp;{$printText.printSelected}</Button>
       </Dialog.Footer>
     {:else}
       <form class="flex min-h-0 flex-1 flex-col gap-3" onsubmit={e => { e.preventDefault(); void save(); }}>
@@ -143,13 +161,24 @@
           {#if !editItem}
             <div class="flex flex-col gap-1.5" role="group" aria-labelledby="inv-category">
               <span id="inv-category" class={labelClass}>{$inventoryText.category}</span>
-              <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.category}
-                onValueChange={v => { if (v) setDraft({ category: v as InventoryCategory }); }}>
-                {#each INVENTORY_CATEGORIES as c (c.id)}
-                  <ToggleGroupItem value={c.id} class={toggleClass}><span aria-hidden="true">{c.emoji}</span>&nbsp;{$inventoryText.categories[c.id]}</ToggleGroupItem>
+              <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={def.group}
+                onValueChange={v => { if (v) chooseGroup(v as InventoryGroup); }}>
+                {#each INVENTORY_GROUPS as g (g.id)}
+                  <ToggleGroupItem value={g.id} class={toggleClass}><span aria-hidden="true">{g.emoji}</span>&nbsp;{$inventoryText.groups[g.id]}</ToggleGroupItem>
                 {/each}
               </ToggleGroup>
             </div>
+            {#if groupCategories.length > 1}
+              <div class="flex flex-col gap-1.5" role="group" aria-labelledby="inv-type">
+                <span id="inv-type" class={labelClass}>{$inventoryText.facets.type}</span>
+                <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.category}
+                  onValueChange={v => { if (v) setDraft({ category: v as InventoryCategory }); }}>
+                  {#each groupCategories as c (c.id)}
+                    <ToggleGroupItem value={c.id} class={toggleClass}><span aria-hidden="true">{c.emoji}</span>&nbsp;{$inventoryText.cableTypes[c.id] ?? $inventoryText.categories[c.id]}</ToggleGroupItem>
+                  {/each}
+                </ToggleGroup>
+              </div>
+            {/if}
           {/if}
 
           <div class="flex flex-col gap-1.5">

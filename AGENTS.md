@@ -89,6 +89,17 @@ Before implementing UI, inspect the closest existing page/form and reuse its com
 - **Add to setlist** in `SongTable.svelte` offers only open setlists via `isSetlistOpen`. A setlist is open through 24 hours after its scheduled start. Undated setlists stay open. Exactly one open setlist means direct add, otherwise show the picker. Adding is idempotent and flashes a checkmark. On mobile the add mode uses row taps.
 - **Sets** use `Setlist.subsets` and `SetlistEntry.subsetId`. `buildSetlistLayout()` reads the persisted order of set headers, songs and breaks. `normalizeSetlistLayout()` assigns their shared sequential order. Older records without header positions render set blocks first, then unassigned rows. In quick-set mode a row tap toggles membership and the regular drag-mode rules still apply. New members are auto-sorted with `sortSubset()` until the set has a manual order. The sort excludes vocals and uses up to two preceding anchor songs.
 
+## Label printing
+
+Inventory labels print on a Brother PT-P300BT over Bluetooth through a local Mac agent. The full guide is [docs/printing.md](docs/printing.md), which covers architecture, agent setup, pairing, test prints, tests and troubleshooting.
+- **Rendering is server-side only** (`api/src/print/`). The stored strip raster is exactly what the printer gets, and the UI preview is decoded from it. The agent (`print-agent/agent.py`) never draws or changes artwork.
+- **Storage is DynamoDB only**, in `kittens-print-jobs`, `kittens-print-strips` (binary rasters, one item per strip of at most 450 mm) and `kittens-print-agents`. Do not add S3. Keep every item under the 400 KB limit with `assertItemFits`.
+- **Job states** are `DRAFT → PENDING → CLAIMED → PRINTING → COMPLETED | FAILED | UNKNOWN`. Never print a draft. Never automatically reprint a FAILED or UNKNOWN job; only a person's *Print again* does.
+- **The Brother driver** comes from [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT), which has no licence. It is cloned by `print-agent/setup.sh` at a pinned commit and is **not** copied into this repo.
+- **The agent runs natively on macOS** with its own virtualenv. It needs no Docker and no inbound access, and it authenticates with its own token that an admin approves once.
+- **The cat on the labels** is `api/src/print/cat-bitmap.ts`, generated from `api/print-art/cat.png` by `node api/scripts/convert-cat.mjs`. Do not edit the bitmap by hand. The font is JetBrains Mono Bold (OFL).
+- **Tests:** `npm run test:api` covers the renderer and jobs. `python3 -m unittest discover print-agent` covers the agent.
+
 ## Key files
 
 - `src/lib/types.ts` — full data model (Song, Setlist, SetlistEntry, BandMusician…)

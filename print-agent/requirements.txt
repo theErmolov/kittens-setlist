@@ -1,0 +1,5 @@
+# What the upstream driver modules the agent uses import (labelmaker, ptcbp, ptstatus, native/btnative).
+pyserial>=3.5
+pillow>=10
+packbits>=0.6
+pyobjc-framework-IOBluetooth>=10; sys_platform == "darwin"

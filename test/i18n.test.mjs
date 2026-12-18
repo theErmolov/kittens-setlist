@@ -27,7 +27,7 @@ function keys(node, prefix = '') {
 }
 
 test('all translation dictionaries have identical Russian and English keys', () => {
-  for (const file of ['src/lib/i18n.ts', 'src/lib/rehearsalI18n.ts', 'src/lib/inventoryI18n.ts']) {
+  for (const file of ['src/lib/i18n.ts', 'src/lib/rehearsalI18n.ts', 'src/lib/inventoryI18n.ts', 'src/lib/printI18n.ts']) {
     const { en, ru } = dictionary(file);
     assert.deepEqual(keys(en), keys(ru), file);
   }

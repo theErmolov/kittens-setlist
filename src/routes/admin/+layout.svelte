@@ -4,6 +4,7 @@
   import { base } from '$app/paths';
   import { currentUser, authLoading } from '$lib/auth';
   import { t } from '$lib/i18n';
+  import { printText } from '$lib/printI18n';
   import * as NavigationMenu from '$components/ui/navigation-menu';
 
   let { children } = $props();
@@ -33,6 +34,7 @@
           {@render navLink(`${base}/admin/audit`, $t.admin.auditLog, path.startsWith('/admin/audit'))}
           {@render navLink(`${base}/admin/budget`, $t.nav.budget, path.startsWith('/admin/budget'))}
           {@render navLink(`${base}/admin/inventory`, $t.nav.inventory, path.startsWith('/admin/inventory'))}
+          {@render navLink(`${base}/admin/print`, $printText.nav, path.startsWith('/admin/print'))}
           {@render navLink('https://antispam.kittens.band/', $t.nav.antispam, false, true)}
         </NavigationMenu.List>
       </NavigationMenu.Root>

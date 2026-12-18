@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the print agent with its own virtualenv (made by setup.sh).
+here="$(cd "$(dirname "$0")" && pwd)"
+if [ ! -x "$here/.venv/bin/python" ]; then
+  echo "Run $here/setup.sh first." >&2
+  exit 1
+fi
+exec "$here/.venv/bin/python" "$here/agent.py" "$@"

@@ -207,3 +207,50 @@ export interface Rehearsal {
   createdBy: string;
 }
 export type RehearsalDraft = Pick<Rehearsal, 'date' | 'startTime' | 'endTime' | 'timeZone' | 'location' | 'note' | 'setlistId' | 'attendees' | 'songs' | 'cancelled'>;
+
+// ─── Label printing (admin) — mirrors api/src/lib/print-jobs.ts ──────────────
+
+export type PrintJobStatus = 'DRAFT' | 'PENDING' | 'CLAIMED' | 'PRINTING' | 'COMPLETED' | 'FAILED' | 'UNKNOWN';
+export type PrintStripStatus = 'PENDING' | 'PRINTING' | 'COMPLETED' | 'FAILED' | 'UNKNOWN';
+export type PrintErrorCode = 'agent_lost' | 'printer_unreachable' | 'printer_not_ready' | 'print_failed' | 'interrupted';
+
+export interface PrintStrip {
+  index: number;
+  codes: string[];
+  /** Printer dots along the tape (180 per inch). */
+  lines: number;
+  status: PrintStripStatus;
+}
+
+export interface PrintJob {
+  id: string;
+  status: PrintJobStatus;
+  createdAt: string;
+  updatedAt: string;
+  options: { centerMm: number; printName: boolean };
+  items: { id: string; kind: 'flag' | 'tag' }[];
+  strips: PrintStrip[];
+  attempts: number;
+  confirmedAt?: string;
+  agentName?: string;
+  error?: PrintErrorCode;
+  detail?: string;
+  finishedAt?: string;
+}
+
+/** A strip exactly as the printer gets it, decoded to a 1-bit PNG (base64), one pixel per printer dot. */
+export interface PrintPreview { index: number; lines: number; png: string }
+
+export interface PrintJobDetail { job: PrintJob; previews: PrintPreview[] }
+
+export interface PrintAgentInfo {
+  id: string;
+  name: string;
+  status: 'pending' | 'approved';
+  code?: string;
+  createdAt: string;
+  approvedAt?: string;
+  lastSeenAt?: string;
+  state?: 'idle' | 'printing' | 'error';
+  message?: string;
+}

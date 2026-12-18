@@ -28,6 +28,11 @@
   import ConfirmDialog from '$components/shared/ConfirmDialog.svelte';
   import InventoryItemModal from '$components/inventory/InventoryItemModal.svelte';
   import LabelPreview from '$components/inventory/LabelPreview.svelte';
+  import PrintLabelsModal from '$components/inventory/PrintLabelsModal.svelte';
+  import { Checkbox } from '$components/ui/checkbox';
+  import { printStore } from '$lib/store/print';
+  import { printText } from '$lib/printI18n';
+  import { MAX_PRINT_LABELS } from '$lib/print';
 
   const isAdminUser = $derived(!$authLoading && $currentUser?.isAdmin === true);
   const inventory = createQuery(() => ({ ...inventoryQuery(), enabled: isAdminUser }));
@@ -38,6 +43,9 @@
   const filtersOpen = useStore(inventoryStore, s => s.filtersOpen);
   const modal = useStore(inventoryStore, s => s.modal);
   const deleteTarget = useStore(inventoryStore, s => s.deleteTargetId);
+  const pst = printStore.getState;
+  const selected = useStore(printStore, s => s.selected);
+  const printing = useStore(printStore, s => s.itemIds);
 
   $effect(() => {
     if ($authLoading) return;
@@ -48,6 +56,18 @@
   const visible = $derived(filterInventory(all, $filter));
   const facets = $derived(inventoryFacets(all, $filter));
   const activeCount = $derived(activeFilterCount($filter));
+
+  // Ticked items, kept in the list's order (the order labels come out of the printer). Items deleted meanwhile drop out.
+  const selectedItems = $derived(all.filter(i => $selected.includes(i.id)));
+  const allVisibleSelected = $derived(visible.length > 0 && visible.every(i => $selected.includes(i.id)));
+  function toggleAllVisible() {
+    const ids = visible.map(i => i.id);
+    pst().setSelected(allVisibleSelected ? $selected.filter(id => !ids.includes(id)) : [...new Set([...$selected, ...ids])]);
+  }
+  function printSelected() {
+    if (selectedItems.length > MAX_PRINT_LABELS) { showToast($printText.tooMany.replace('{max}', String(MAX_PRINT_LABELS))); return; }
+    pst().openForItems(selectedItems.map(i => i.id));
+  }
 
   /** The chosen filter values as removable chips above the list. */
   const activeChips = $derived.by(() => {
@@ -77,6 +97,7 @@
   }
 
   const columns = $derived<ColumnDef<InventoryItem>[]>([
+    { id: 'select', header: () => renderSnippet(selectAllHead, visible.length), meta: { cellClass: 'w-10', headClass: 'w-10' }, cell: ({ row }) => renderSnippet(selectCell, row.original) },
     { id: 'code', accessorFn: i => i.id, header: $inventoryText.cols.code, meta: { cellClass: 'whitespace-nowrap' }, cell: ({ row }) => renderSnippet(codeCell, row.original) },
     { id: 'item', header: $inventoryText.cols.item, meta: { cellClass: 'whitespace-normal max-mid:basis-full max-mid:order-last' }, cell: ({ row }) => renderSnippet(itemCell, row.original) },
     { id: 'status', accessorFn: i => i.status, header: $inventoryText.cols.status, cell: ({ row }) => renderSnippet(statusCell, row.original) },
@@ -104,6 +125,7 @@
   function rowActions(i: InventoryItem): RowAction[] {
     return [
       { icon: '✏️', label: $inventoryText.edit, primary: true, onselect: () => st().openEdit(i.id) },
+      { icon: '🖨️', label: $printText.printOne, write: true, onselect: () => pst().openForItems([i.id]) },
       { icon: '📋', label: $inventoryText.copyLabel, onselect: () => void copyLabel(i) },
       ...INVENTORY_STATUSES.filter(s => s !== i.status).map((s, k): RowAction => ({
         icon: statusIcon[s], label: $inventoryText.markAs.replace('{status}', $inventoryText.statuses[s]), write: true, separatorBefore: k === 0,
@@ -141,6 +163,13 @@
       </aside>
 
       <div class="min-w-0">
+        {#if selectedItems.length}
+          <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={$printText.selected.replace('{n}', String(selectedItems.length))}>
+            <span class="text-body tabular-nums">{$printText.selected.replace('{n}', String(selectedItems.length))}</span>
+            <Button write class="font-semibold" onclick={printSelected}>🖨️&nbsp;{$printText.printSelected}</Button>
+            <Button variant="ghost" class="px-3 text-small text-muted-foreground" onclick={() => pst().setSelected([])}>{$printText.clearSelection}</Button>
+          </div>
+        {/if}
         {#if activeChips.length}
           <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={$inventoryText.filters}>
             {#each activeChips as chip (chip.key)}
@@ -181,6 +210,9 @@
 {#if $modal}
   <InventoryItemModal />
 {/if}
+{#if $printing}
+  <PrintLabelsModal />
+{/if}
 
 <ConfirmDialog
   open={$deleteTarget !== null}
@@ -191,6 +223,13 @@
 />
 {/if}
 
+{#snippet selectAllHead(_count: number)}
+  <Checkbox checked={allVisibleSelected} indeterminate={!allVisibleSelected && visible.some(i => $selected.includes(i.id))}
+    aria-label={$printText.selectAll} onCheckedChange={toggleAllVisible} />
+{/snippet}
+{#snippet selectCell(i: InventoryItem)}
+  <Checkbox checked={$selected.includes(i.id)} aria-label={$printText.select.replace('{code}', i.id)} onCheckedChange={() => pst().toggleSelected(i.id)} />
+{/snippet}
 {#snippet codeCell(i: InventoryItem)}
   <button type="button" class="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring" onclick={() => st().openEdit(i.id)} aria-label={`${$inventoryText.edit} ${i.id}`}>
     <LabelPreview code={i.id} class="hover:border-primary" />

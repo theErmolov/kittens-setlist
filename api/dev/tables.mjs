@@ -21,6 +21,9 @@ export const TABLES = [
   table('kittens-rehearsals', 'id'),
   table('kittens-budget', 'id'),
   table('kittens-inventory', 'id'),
+  table('kittens-print-jobs', 'id'),
+  table('kittens-print-strips', 'jobId', 'strip'),
+  table('kittens-print-agents', 'id'),
   table('kittens-presence-v2', 'room', 'clientId'),
   table('kittens-personal-comments', 'scope', 'key'),
 ];

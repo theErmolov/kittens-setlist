@@ -6,7 +6,7 @@
 import { createMutation, queryOptions, useQueryClient } from '@tanstack/svelte-query';
 import * as api from '$lib/api';
 import { keys } from './queries';
-import type { BudgetEntry, InventoryFields, InventoryItem } from '$lib/types';
+import type { BudgetEntry, InventoryFields, InventoryItem, PrintJob, PrintJobDetail } from '$lib/types';
 
 // ─── Presence heartbeat ───────────────────────────────────────────────────────
 
@@ -105,6 +105,37 @@ export function useInventoryMutations() {
     onSuccess: (_: void, id: string) => qc.setQueryData<InventoryItem[]>(keys.inventory, old => (old ?? []).filter(i => i.id !== id)),
   }));
   return { add, update, remove };
+}
+
+// ─── Label printing ─────────────────────────────────────────────────────────────
+
+export function usePrintMutations() {
+  const qc = useQueryClient();
+  const remember = (job: PrintJob) => {
+    qc.setQueryData<PrintJobDetail>(keys.printJob(job.id), old => (old ? { ...old, job } : old));
+    qc.setQueryData<PrintJob[]>(keys.printJobs, old => (old ? [job, ...old.filter(j => j.id !== job.id)] : old));
+  };
+  const create = createMutation(() => ({
+    mutationFn: (input: Parameters<typeof api.createPrintJob>[0]) => api.createPrintJob(input),
+    onSuccess: (detail: PrintJobDetail) => { qc.setQueryData(keys.printJob(detail.job.id), detail); remember(detail.job); },
+  }));
+  const confirm = createMutation(() => ({ mutationFn: (id: string) => api.confirmPrintJob(id), onSuccess: remember }));
+  const remove = createMutation(() => ({
+    mutationFn: (id: string) => api.deletePrintJob(id),
+    onSuccess: (_: void, id: string) => {
+      qc.removeQueries({ queryKey: keys.printJob(id) });
+      qc.setQueryData<PrintJob[]>(keys.printJobs, old => old?.filter(j => j.id !== id));
+    },
+  }));
+  const approveAgent = createMutation(() => ({
+    mutationFn: (code: string) => api.approvePrintAgent(code),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.printAgents }),
+  }));
+  const revokeAgent = createMutation(() => ({
+    mutationFn: (id: string) => api.revokePrintAgent(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.printAgents }),
+  }));
+  return { create, confirm, remove, approveAgent, revokeAgent };
 }
 
 // ─── Notification preferences ──────────────────────────────────────────────────

@@ -20,6 +20,9 @@ export const keys = {
   audit: ['audit-log'] as const,
   budget: ['budget'] as const,
   inventory: ['inventory'] as const,
+  printJobs: ['print', 'jobs'] as const,
+  printJob: (id: string) => ['print', 'jobs', id] as const,
+  printAgents: ['print', 'agents'] as const,
   receipt: (entryId: string) => ['budget', 'receipt', entryId] as const,
   onlinePresence: ['online-presence'] as const,
   notificationPreferences: ['notification-preferences'] as const,
@@ -34,6 +37,9 @@ export const rehearsalQuery = (id: string) => queryOptions({ queryKey: keys.rehe
 export const usersQuery = () => queryOptions({ queryKey: keys.users, queryFn: api.getUsers });
 export const budgetQuery = () => queryOptions({ queryKey: keys.budget, queryFn: api.getBudget });
 export const inventoryQuery = () => queryOptions({ queryKey: keys.inventory, queryFn: api.getInventory });
+export const printJobsQuery = () => queryOptions({ queryKey: keys.printJobs, queryFn: api.getPrintJobs });
+export const printJobQuery = (id: string) => queryOptions({ queryKey: keys.printJob(id), queryFn: () => api.getPrintJob(id) });
+export const printAgentsQuery = () => queryOptions({ queryKey: keys.printAgents, queryFn: api.getPrintAgents });
 export const notificationPreferencesQuery = () => queryOptions({ queryKey: keys.notificationPreferences, queryFn: api.getNotificationPreferences });
 export const onlinePresenceQuery = () => queryOptions({ queryKey: keys.onlinePresence, queryFn: api.getOnlinePresence, refetchInterval: pollUnlessDenied(10_000) });
 
