@@ -5,6 +5,8 @@ const strings = {
   en: {
     nav: 'Printing',
     title: 'Print labels', flags: 'Cable flags: {n}', tags: 'Stickers: {n}',
+    printFlags: 'Flags: {n}', printTags: 'Stickers: {n}', mixedTapes: 'Cable flags and stickers go on different tape: print them one after the other.',
+    tapeFlex: 'Tape: Flexible ID 12 mm.', tapeStandard: 'Tape: standard 12 mm.', tapeMixed: 'Flags and stickers will share one tape. Better print them separately.',
     centerMm: 'Flag centre, mm', centerHint: 'The blank middle that wraps around the cable, {min}–{max} mm.',
     printName: 'Print the name on stickers',
     copies: 'Copies', copiesOf: 'Copies of {code}', addedToPrint: 'Recently added: {n}',
@@ -32,6 +34,8 @@ const strings = {
   ru: {
     nav: 'Печать',
     title: 'Печать наклеек', flags: 'Флажки на кабели: {n}', tags: 'Наклейки: {n}',
+    printFlags: 'Флажки: {n}', printTags: 'Наклейки: {n}', mixedTapes: 'Флажки и наклейки печатаются на разной ленте — по очереди.',
+    tapeFlex: 'Лента: Flexible 12 мм.', tapeStandard: 'Лента: обычная 12 мм.', tapeMixed: 'Флажки и наклейки попадут на одну ленту. Лучше напечатать их по отдельности.',
     centerMm: 'Середина флажка, мм', centerHint: 'Пустая часть, которая оборачивается вокруг кабеля: {min}–{max} мм.',
     printName: 'Печатать название на наклейках',
     copies: 'Сколько экземпляров', copiesOf: 'Экземпляров {code}', addedToPrint: 'Недавно добавлено: {n}',

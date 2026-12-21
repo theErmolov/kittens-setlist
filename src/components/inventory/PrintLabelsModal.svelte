@@ -21,6 +21,7 @@
   import { below } from '$lib/breakpoints';
   import { printText } from '$lib/printI18n';
   import { categoryDef } from '$lib/inventory';
+  import { cn } from '$lib/utils';
   import { inventoryText } from '$lib/inventoryI18n';
   import { CENTER_MM, COPY_CHOICES, MAX_PRINT_LABELS, agentOnline, canReprint, dotsToMm, isActive, parseCenterMm } from '$lib/print';
   import { ToggleGroup, ToggleGroupItem } from '$components/ui/toggle-group';
@@ -114,6 +115,10 @@
       <Dialog.Title class="text-title leading-tight font-bold">{$printText.title}</Dialog.Title>
       <Dialog.Description class="text-body text-muted-foreground">
         {[flagCount ? fill($printText.flags, { n: flagCount }) : '', tagCount ? fill($printText.tags, { n: tagCount }) : ''].filter(Boolean).join(' · ')}
+        <!-- Which cassette to load: cable flags go on Flexible ID tape, everything else on standard tape. -->
+        <span class={cn('block', flagCount && tagCount ? 'font-semibold text-warning-ink' : '')}>
+          {flagCount && tagCount ? $printText.tapeMixed : flagCount ? $printText.tapeFlex : $printText.tapeStandard}
+        </span>
       </Dialog.Description>
     </Dialog.Header>
 
