@@ -41,20 +41,18 @@ interface InventoryState {
   filtersOpen: boolean;
   setFiltersOpen: (open: boolean) => void;
 
-  /** The dialog: adding, editing an item (by code), or showing what was just added. */
-  modal: 'add' | 'edit' | 'done' | null;
+  /** The dialog: adding, or editing an item (by code). New items go straight to the print cart (`printStore.selected`). */
+  modal: 'add' | 'edit' | null;
+  /** The plug whose photo is shown next to it in the dialog (the ❓ after each power plug). */
+  connectorHelp: string | null;
+  setConnectorHelp: (kind: string | null) => void;
   editId: string | null;
-  created: InventoryItem[];
-  /** Codes added since the last print from the "Added" view, oldest first: adding in several rounds collects one batch. */
-  recent: string[];
-  removeRecent: (id: string) => void;
-  clearRecent: () => void;
   /** The category of the last add: the next add starts there (gear is usually added in series). */
   lastCategory: InventoryCategory;
   draft: InventoryDraft;
   openAdd: () => void;
   openEdit: (id: string) => void;
-  showCreated: (items: InventoryItem[]) => void;
+  added: (items: InventoryItem[]) => void;
   closeModal: () => void;
   setDraft: (patch: Partial<InventoryDraft>) => void;
   resetDraft: (draft: InventoryDraft) => void;
@@ -83,20 +81,14 @@ export const inventoryStore = createStore<InventoryState>(set => ({
 
   modal: null,
   editId: null,
-  created: [],
-  recent: [],
-  removeRecent: id => set(s => ({ recent: s.recent.filter(r => r !== id) })),
-  clearRecent: () => set({ recent: [] }),
   lastCategory: 'xlr',
   draft: emptyInventoryDraft('xlr'),
-  openAdd: () => set({ modal: 'add', editId: null, created: [] }),
-  openEdit: id => set({ modal: 'edit', editId: id, created: [] }),
-  showCreated: items => set(s => ({
-    modal: 'done', created: items,
-    recent: [...s.recent, ...items.map(i => i.id).filter(id => !s.recent.includes(id))],
-    ...(items[0] ? { lastCategory: items[0].category } : {}),
-  })),
-  closeModal: () => set({ modal: null, editId: null, created: [] }),
+  connectorHelp: null,
+  setConnectorHelp: connectorHelp => set({ connectorHelp }),
+  openAdd: () => set({ modal: 'add', editId: null }),
+  openEdit: id => set({ modal: 'edit', editId: id }),
+  added: items => set({ modal: null, editId: null, ...(items[0] ? { lastCategory: items[0].category } : {}) }),
+  closeModal: () => set({ modal: null, editId: null }),
   setDraft: patch => set(s => ({ draft: { ...s.draft, ...patch } })),
   resetDraft: draft => set({ draft }),
 
@@ -104,4 +96,4 @@ export const inventoryStore = createStore<InventoryState>(set => ({
   setDeleteTarget: deleteTargetId => set({ deleteTargetId }),
 }));
 
-persistChoices(inventoryStore, 'inventory', ['lastCategory', 'recent', 'sort']);
+persistChoices(inventoryStore, 'inventory', ['lastCategory', 'sort']);

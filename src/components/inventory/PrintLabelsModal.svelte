@@ -69,7 +69,10 @@
   async function sendToPrinter() {
     const id = st().jobId;
     if (!id) return;
-    try { await mutations.confirm.mutateAsync(id); } catch { st().setError('requestFailed'); }
+    try {
+      await mutations.confirm.mutateAsync(id);
+      st().removeSelected(st().itemIds ?? []); // sent: they leave the print cart
+    } catch { st().setError('requestFailed'); }
   }
 
   /** A draft nobody printed is thrown away when the options change or the dialog closes. */

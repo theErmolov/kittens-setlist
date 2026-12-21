@@ -26,14 +26,13 @@
   import InventoryFilters from '$components/inventory/InventoryFilters.svelte';
   import RowActions, { type RowAction } from '$components/shared/RowActions.svelte';
   import ConfirmDialog from '$components/shared/ConfirmDialog.svelte';
-  import IconButton from '$components/shared/IconButton.svelte';
   import InventoryItemModal from '$components/inventory/InventoryItemModal.svelte';
   import LabelPreview from '$components/inventory/LabelPreview.svelte';
   import PrintLabelsModal from '$components/inventory/PrintLabelsModal.svelte';
+  import PrintCart from '$components/inventory/PrintCart.svelte';
   import { Checkbox } from '$components/ui/checkbox';
   import { printStore } from '$lib/store/print';
   import { printText } from '$lib/printI18n';
-  import { MAX_PRINT_LABELS } from '$lib/print';
 
   const isAdminUser = $derived(!$authLoading && $currentUser?.isAdmin === true);
   const inventory = createQuery(() => ({ ...inventoryQuery(), enabled: isAdminUser }));
@@ -59,16 +58,12 @@
   const facets = $derived(inventoryFacets(all, $filter));
   const activeCount = $derived(activeFilterCount($filter));
 
-  // Ticked items, kept in the list's order (the order labels come out of the printer). Items deleted meanwhile drop out.
-  const selectedItems = $derived(all.filter(i => $selected.includes(i.id)));
+  /** The print cart, in the order items went in (ids of deleted items drop out). */
+  const selectedItems = $derived($selected.map(id => all.find(i => i.id === id)).filter(i => i !== undefined));
   const allVisibleSelected = $derived(visible.length > 0 && visible.every(i => $selected.includes(i.id)));
   function toggleAllVisible() {
     const ids = visible.map(i => i.id);
     pst().setSelected(allVisibleSelected ? $selected.filter(id => !ids.includes(id)) : [...new Set([...$selected, ...ids])]);
-  }
-  function printSelected() {
-    if (selectedItems.length > MAX_PRINT_LABELS) { showToast($printText.tooMany.replace('{max}', String(MAX_PRINT_LABELS))); return; }
-    pst().openForItems(selectedItems.map(i => i.id));
   }
 
   /** The chosen filter values as removable chips above the list. */
@@ -146,7 +141,8 @@
 </script>
 
 {#if $currentUser?.isAdmin}
-<div>
+<!-- Room below the list for the print cart bar, always, so ticking the first item never shifts anything. -->
+<div class="pb-20">
   {#if inventory.isPending}
     <LoadingCat />
   {:else}
@@ -155,13 +151,6 @@
       <Button variant="outline" class="shrink-0 px-3.5 mid:hidden" aria-expanded={$filtersOpen} onclick={() => st().setFiltersOpen(true)}>
         {$inventoryText.filters}{#if activeCount}&nbsp;<span class="tabular-nums text-primary-ink">{activeCount}</span>{/if}
       </Button>
-      <!-- Ticking items adds print controls to this row, so the list below never moves. -->
-      {#if selectedItems.length}
-        <Button write variant="outline" class="shrink-0 px-3.5" aria-label={`${$printText.printSelected}: ${$printText.selected.replace('{n}', String(selectedItems.length))}`} onclick={printSelected}>
-          🖨️<span class="max-mid:hidden">&nbsp;{$printText.printSelected}</span>&nbsp;<span class="tabular-nums text-primary-ink">{selectedItems.length}</span>
-        </Button>
-        <IconButton icon="✕" label={$printText.clearSelection} class="shrink-0 text-muted-foreground" onclick={() => pst().setSelected([])} />
-      {/if}
       <Button write class="shrink-0 px-4.5 font-semibold" onclick={() => st().openAdd()}>{$inventoryText.add}</Button>
     </div>
 
@@ -208,6 +197,8 @@
     </FilterDrawer>
   {/if}
 </div>
+
+<PrintCart items={selectedItems} />
 
 {#if $modal}
   <InventoryItemModal />

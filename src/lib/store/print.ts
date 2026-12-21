@@ -7,10 +7,15 @@ import { persistChoices } from './persist';
 import { CENTER_MM } from '$lib/print';
 
 interface PrintState {
-  /** Inventory items ticked in the table, in the order they were ticked. */
+  /**
+   * The print cart: inventory items ticked in the table or just added, in that order. Shown in the bar at the bottom of
+   * the inventory page; kept across reloads; items leave it once they are sent to the printer.
+   */
   selected: string[];
   toggleSelected: (id: string) => void;
   setSelected: (ids: string[]) => void;
+  addSelected: (ids: string[]) => void;
+  removeSelected: (ids: string[]) => void;
 
   /** The dialog is open while this is set: the items to print, in print order. */
   itemIds: string[] | null;
@@ -43,6 +48,8 @@ export const printStore = createStore<PrintState>(set => ({
   selected: [],
   toggleSelected: id => set(s => ({ selected: s.selected.includes(id) ? s.selected.filter(v => v !== id) : [...s.selected, id] })),
   setSelected: selected => set({ selected }),
+  addSelected: ids => set(s => ({ selected: [...s.selected, ...ids.filter(id => !s.selected.includes(id))] })),
+  removeSelected: ids => set(s => ({ selected: s.selected.filter(id => !ids.includes(id)) })),
 
   itemIds: null,
   jobId: null,
@@ -68,4 +75,4 @@ export const printStore = createStore<PrintState>(set => ({
 }));
 
 // 'print-v2': the default centre went from 35 to 25 mm; a remembered 35 from before must not override it.
-persistChoices(printStore, 'print-v2', ['centerInput', 'printName']);
+persistChoices(printStore, 'print-v2', ['centerInput', 'printName', 'selected']);

@@ -21,7 +21,6 @@
   import { inventoryStore, emptyInventoryDraft } from '$lib/store/inventory';
   import { below } from '$lib/breakpoints';
   import { inventoryText } from '$lib/inventoryI18n';
-  import { printText } from '$lib/printI18n';
   import { printStore } from '$lib/store/print';
   import { showToast } from '$lib/store/toast';
   import {
@@ -36,11 +35,6 @@
   const items = $derived(inventory.data ?? []);
 
   const modal = useStore(inventoryStore, s => s.modal);
-  const created = useStore(inventoryStore, s => s.created);
-  const recentIds = useStore(inventoryStore, s => s.recent);
-  /** Everything added since the last print, oldest first (items deleted meanwhile drop out). */
-  const recent = $derived($recentIds.map(id => items.find(i => i.id === id)).filter(i => i !== undefined));
-  const justCreated = $derived(new Set($created.map(i => i.id)));
   const draft = useStore(inventoryStore, s => s.draft);
   const setDraft = (patch: Partial<ReturnType<typeof st>['draft']>) => st().setDraft({ ...patch, error: null });
 
@@ -61,7 +55,7 @@
   const quantity = $derived(Number($draft.quantityInput));
   const preview = $derived(editItem ? [editItem.id] : nextCodes(items, $draft.category, Number.isInteger(quantity) && quantity >= 1 && quantity <= INVENTORY_MAX_BATCH ? quantity : 1));
 
-  const title = $derived($modal === 'done' ? $inventoryText.doneTitle : editItem ? $inventoryText.editTitle.replace('{code}', editItem.id) : $inventoryText.addTitle);
+  const title = $derived(editItem ? $inventoryText.editTitle.replace('{code}', editItem.id) : $inventoryText.addTitle);
   const labelClass = 'text-body font-normal text-muted-foreground';
   const toggleClass = 'px-3 text-body text-muted-foreground hover:border-primary hover:text-primary-ink on:border-primary on:bg-primary-soft on:text-primary-ink';
 
@@ -78,27 +72,14 @@
         closeModal();
       } else {
         const saved = await mutations.add.mutateAsync({ ...fields, category: d.category, count });
+        const ids = [...saved].sort((a, b) => a.number - b.number).map(i => i.id);
+        printStore.getState().addSelected(ids); // into the print cart at the bottom of the page
         st().setDraft({ saving: false });
-        st().showCreated([...saved].sort((a, b) => a.number - b.number));
+        st().added(saved);
       }
     } catch {
       st().setDraft({ saving: false, error: 'requestFailed' });
     }
-  }
-
-  /** Straight to printing what was just added (the print dialog replaces this one). */
-  function printCreated() {
-    const ids = recent.map(i => i.id);
-    st().clearRecent();
-    closeModal();
-    printStore.getState().openForItems(ids);
-  }
-
-  /** Same category and attributes again: the usual next step when labelling a box of cables. */
-  function addMore() {
-    const d = st().draft;
-    st().openAdd();
-    st().resetDraft({ ...d, quantityInput: '1', note: '', saving: false, error: null });
   }
 
   async function copy(text: string) {
@@ -135,31 +116,25 @@
 
 <Dialog.Root open onOpenChange={open => { if (!open) closeModal(); }}>
   <Dialog.Content
-    class="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:w-full mid:max-w-180 {$modal === 'add' ? 'mid:h-[min(47rem,calc(100dvh-2rem))]' : ''} max-mid:z-65 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:max-h-none max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
+    class="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 rounded-2xl border border-border bg-card p-5.5 ring-0 mid:w-full mid:max-w-180 {$modal === 'add' ? 'mid:h-[min(44rem,calc(100dvh-2rem))]' : ''} max-mid:z-65 max-mid:top-0 max-mid:left-0 max-mid:h-dvh max-mid:max-h-none max-mid:w-screen max-mid:max-w-none max-mid:translate-x-0 max-mid:translate-y-0 max-mid:rounded-none max-mid:ring-0"
   >
-    <Dialog.Header class="shrink-0 pr-8">
+    <!-- The label as it will print sits next to the title, so it costs no height in the form. -->
+    <Dialog.Header class="shrink-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 pr-8">
       <Dialog.Title class="text-title leading-tight font-bold">{title}</Dialog.Title>
-      <Dialog.Description class={$modal === 'done' ? 'text-body text-muted-foreground' : 'sr-only'}>
-        {$modal === 'done' ? $inventoryText.doneHint : $inventoryText.codeHint}
-      </Dialog.Description>
+      <Dialog.Description class="sr-only">{$inventoryText.codeHint}</Dialog.Description>
+      <div class="flex min-w-0 flex-wrap items-center gap-2" title={editItem ? undefined : $inventoryText.codeHint}
+        aria-label={preview.length > 1 ? $inventoryText.willGetMany : $inventoryText.willGet}>
+        <LabelPreview code={preview[0]} flag={def.cable} />
+        {#if preview.length > 1}
+          <span class="text-muted-foreground" aria-hidden="true">…</span>
+          <LabelPreview code={preview[preview.length - 1]} flag={def.cable} />
+        {/if}
+        {#if editItem}
+          <IconButton icon="📋" label={$inventoryText.copyLabel} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => copy(labelText(editItem))} />
+        {/if}
+      </div>
     </Dialog.Header>
 
-    {#if $modal === 'done'}
-      <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
-        {#each recent as item (item.id)}
-          <li class="flex items-center gap-2">
-            <LabelPreview code={item.id} flag={categoryDef(item.category).cable} class={justCreated.has(item.id) ? 'border-primary' : ''} />
-            <span class="min-w-0 truncate text-muted-foreground">{categoryDef(item.category).nameRequired && item.name ? item.name : $inventoryText.categories[item.category]}</span>
-            <IconButton icon="✕" label={$printText.removeFromList.replace('{code}', item.id)} class="ml-auto text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => st().removeRecent(item.id)} />
-          </li>
-        {/each}
-      </ul>
-      <Dialog.Footer class="mx-0 mb-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2 rounded-none border-t border-border bg-transparent p-0 pt-3">
-        <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={closeModal}>{$inventoryText.close}</Button>
-        <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={addMore}>{$inventoryText.addMore}</Button>
-        <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" disabled={!recent.length} onclick={printCreated}>🖨️&nbsp;{$printText.printSelected}{#if recent.length > 1}&nbsp;<span class="tabular-nums">{recent.length}</span>{/if}</Button>
-      </Dialog.Footer>
-    {:else}
       <form class="flex min-h-0 flex-1 flex-col gap-3" onsubmit={e => { e.preventDefault(); void save(); }}>
         <fieldset disabled={$draft.saving} class="m-0 flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain border-0 p-0 pr-1">
           {#if !editItem}
@@ -211,15 +186,16 @@
               <div class="flex flex-col gap-1.5" role="group" aria-labelledby="inv-kind">
                 <span id="inv-kind" class={labelClass}>{$inventoryText.kindLabels[def.id]}</span>
                 <!-- Pressing the chosen option again clears it. -->
-                <div class="flex items-start gap-2">
-                  <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.kind}
-                    onValueChange={v => setDraft({ kind: v ?? '' })}>
-                    {#each def.kinds as kind (kind)}
+                <!-- Power plugs: each choice is followed by its own ❓ with a photo of that connector. -->
+                <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.kind}
+                  onValueChange={v => setDraft({ kind: v ?? '' })}>
+                  {#each def.kinds as kind (kind)}
+                    <span class="inline-flex items-center">
                       <ToggleGroupItem value={kind} class={toggleClass}>{$inventoryText.kinds[kind] ?? kind}</ToggleGroupItem>
-                    {/each}
-                  </ToggleGroup>
-                  {#if def.id === 'power'}<ConnectorHelp kinds={def.kinds} />{/if}
-                </div>
+                      {#if def.id === 'power'}<ConnectorHelp {kind} />{/if}
+                    </span>
+                  {/each}
+                </ToggleGroup>
               </div>
           {/if}
 
@@ -247,21 +223,6 @@
             </div>
           {/if}
 
-          <div class="flex flex-col gap-1.5">
-            <span class={labelClass}>{preview.length > 1 ? $inventoryText.willGetMany : $inventoryText.willGet}</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <LabelPreview code={preview[0]} flag={def.cable} />
-              {#if preview.length > 1}
-                <span class="text-muted-foreground" aria-hidden="true">…</span>
-                <LabelPreview code={preview[preview.length - 1]} flag={def.cable} />
-              {/if}
-              {#if editItem}
-                <IconButton icon="📋" label={$inventoryText.copyLabel} class="text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => copy(labelText(editItem))} />
-              {/if}
-            </div>
-            {#if !editItem}<p class="text-small text-muted-foreground">{$inventoryText.codeHint}</p>{/if}
-          </div>
-
           {#if errorText}<p class="text-body text-destructive" role="alert">{errorText}</p>{/if}
         </fieldset>
 
@@ -272,6 +233,5 @@
           </Button>
         </Dialog.Footer>
       </form>
-    {/if}
   </Dialog.Content>
 </Dialog.Root>

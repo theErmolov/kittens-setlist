@@ -124,7 +124,7 @@ Put the new artwork (black on white, any size) at `api/print-art/cat.png`, then 
 
 ## Connector photos
 
-The ❓ next to the power-plug choice (`src/components/inventory/ConnectorHelp.svelte`) shows photos from Wikimedia Commons in `static/connectors/`, credited in the popover. They are 330 px thumbnails, unedited:
+The ❓ after each power-plug choice (`src/components/inventory/ConnectorHelp.svelte`) shows a photo from Wikimedia Commons in `static/connectors/`, credited in the popover. They are 330 px thumbnails, unedited:
 
 | File | Source | Author | Licence |
 |---|---|---|---|

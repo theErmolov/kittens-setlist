@@ -27,7 +27,7 @@ const strings = {
     jobsEmpty: 'No jobs yet. Tick items in the inventory and press Print.',
     cols: { created: 'Created', labels: 'Labels', status: 'Status' },
     open: 'Open', deleteConfirm: 'Delete this job? Labels already printed stay on the gear.',
-    removeFromList: 'Remove {code} from the list', selectAll: 'Select all', select: 'Select {code}', selected: 'Selected: {n}', printSelected: 'Print', clearSelection: 'Clear selection', printOne: 'Print label',
+    cart: 'To print: {n}', removeFromList: 'Remove {code} from the list', selectAll: 'Select all', select: 'Select {code}', selected: 'Selected: {n}', printSelected: 'Print', clearSelection: 'Clear selection', printOne: 'Print label',
   },
   ru: {
     nav: 'Печать',
@@ -54,7 +54,7 @@ const strings = {
     jobsEmpty: 'Заданий пока нет. Отметьте вещи в инвентаре и нажмите «Напечатать».',
     cols: { created: 'Создано', labels: 'Наклейки', status: 'Статус' },
     open: 'Открыть', deleteConfirm: 'Удалить задание? Уже напечатанные наклейки останутся на вещах.',
-    removeFromList: 'Убрать {code} из списка', selectAll: 'Выбрать все', select: 'Выбрать {code}', selected: 'Выбрано: {n}', printSelected: 'Напечатать', clearSelection: 'Снять выбор', printOne: 'Напечатать наклейку',
+    cart: 'На печать: {n}', removeFromList: 'Убрать {code} из списка', selectAll: 'Выбрать все', select: 'Выбрать {code}', selected: 'Выбрано: {n}', printSelected: 'Напечатать', clearSelection: 'Снять выбор', printOne: 'Напечатать наклейку',
   },
 };
 
