@@ -228,7 +228,7 @@ export interface PrintJob {
   createdAt: string;
   updatedAt: string;
   options: { centerMm: number; printName: boolean };
-  items: { id: string; kind: 'flag' | 'tag' }[];
+  items: { id: string; kind: 'flag' | 'tag'; copies?: number }[];
   strips: PrintStrip[];
   attempts: number;
   confirmedAt?: string;

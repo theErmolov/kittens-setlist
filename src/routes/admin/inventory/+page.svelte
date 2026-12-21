@@ -12,7 +12,7 @@
   import { inventoryStore } from '$lib/store/inventory';
   import { showToast } from '$lib/store/toast';
   import {
-    INVENTORY_STATUSES, activeFilterCount, categoryDef, compareInventory, filterInventory, formatLength, inventoryFacets, labelText,
+    INVENTORY_STATUSES, activeFilterCount, categoryDef, filterInventory, sortInventory, formatLength, inventoryFacets, labelText,
   } from '$lib/inventory';
   import type { InventoryItem, InventoryStatus } from '$lib/types';
   import { Button } from '$components/ui/button';
@@ -26,6 +26,7 @@
   import InventoryFilters from '$components/inventory/InventoryFilters.svelte';
   import RowActions, { type RowAction } from '$components/shared/RowActions.svelte';
   import ConfirmDialog from '$components/shared/ConfirmDialog.svelte';
+  import IconButton from '$components/shared/IconButton.svelte';
   import InventoryItemModal from '$components/inventory/InventoryItemModal.svelte';
   import LabelPreview from '$components/inventory/LabelPreview.svelte';
   import PrintLabelsModal from '$components/inventory/PrintLabelsModal.svelte';
@@ -40,6 +41,7 @@
 
   const st = inventoryStore.getState;
   const filter = useStore(inventoryStore, s => s.filter);
+  const sort = useStore(inventoryStore, s => s.sort);
   const filtersOpen = useStore(inventoryStore, s => s.filtersOpen);
   const modal = useStore(inventoryStore, s => s.modal);
   const deleteTarget = useStore(inventoryStore, s => s.deleteTargetId);
@@ -52,7 +54,7 @@
     if (!$currentUser?.isAdmin) goto(`${base}/backlog`);
   });
 
-  const all = $derived([...(inventory.data ?? [])].sort(compareInventory));
+  const all = $derived(sortInventory(inventory.data ?? [], $sort));
   const visible = $derived(filterInventory(all, $filter));
   const facets = $derived(inventoryFacets(all, $filter));
   const activeCount = $derived(activeFilterCount($filter));
@@ -153,6 +155,13 @@
       <Button variant="outline" class="shrink-0 px-3.5 mid:hidden" aria-expanded={$filtersOpen} onclick={() => st().setFiltersOpen(true)}>
         {$inventoryText.filters}{#if activeCount}&nbsp;<span class="tabular-nums text-primary-ink">{activeCount}</span>{/if}
       </Button>
+      <!-- Ticking items adds print controls to this row, so the list below never moves. -->
+      {#if selectedItems.length}
+        <Button write variant="outline" class="shrink-0 px-3.5" aria-label={`${$printText.printSelected}: ${$printText.selected.replace('{n}', String(selectedItems.length))}`} onclick={printSelected}>
+          🖨️<span class="max-mid:hidden">&nbsp;{$printText.printSelected}</span>&nbsp;<span class="tabular-nums text-primary-ink">{selectedItems.length}</span>
+        </Button>
+        <IconButton icon="✕" label={$printText.clearSelection} class="shrink-0 text-muted-foreground" onclick={() => pst().setSelected([])} />
+      {/if}
       <Button write class="shrink-0 px-4.5 font-semibold" onclick={() => st().openAdd()}>{$inventoryText.add}</Button>
     </div>
 
@@ -163,13 +172,6 @@
       </aside>
 
       <div class="min-w-0">
-        {#if selectedItems.length}
-          <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={$printText.selected.replace('{n}', String(selectedItems.length))}>
-            <span class="text-body tabular-nums">{$printText.selected.replace('{n}', String(selectedItems.length))}</span>
-            <Button write class="font-semibold" onclick={printSelected}>🖨️&nbsp;{$printText.printSelected}</Button>
-            <Button variant="ghost" class="px-3 text-small text-muted-foreground" onclick={() => pst().setSelected([])}>{$printText.clearSelection}</Button>
-          </div>
-        {/if}
         {#if activeChips.length}
           <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={$inventoryText.filters}>
             {#each activeChips as chip (chip.key)}

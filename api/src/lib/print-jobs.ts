@@ -39,7 +39,8 @@ export interface PrintJob {
   updatedAt: string;
   options: PrintJobOptions;
   /** Inventory items in the requested order, with the label they get. */
-  items: { id: string; kind: 'flag' | 'tag' }[];
+  /** `copies` > 1: that many identical labels in a row (e.g. a flag for each end of a long cable). */
+  items: { id: string; kind: 'flag' | 'tag'; copies?: number }[];
   strips: PrintStrip[];
   /** Times the job was sent to the queue (confirm + explicit retries). */
   attempts: number;
@@ -82,6 +83,7 @@ export interface PrintAgent {
 }
 
 export const MAX_LABELS = 100;
+export const MAX_COPIES = 5;
 /** The agent heartbeats every 15 s; a job whose lease runs out is recovered. */
 export const LEASE_MS = 60_000;
 export const PAIRING_MS = 15 * 60_000;

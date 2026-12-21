@@ -10,7 +10,7 @@ import { db, dbGet, dbQueryPartition, dbScan } from '../lib/dynamo.js';
 import { err, ok } from '../lib/response.js';
 import type { InventoryItem, User } from '../lib/types.js';
 import {
-  DRAFT_TTL_S, ItemTooLargeError, MAX_LABELS, PAIRING_MS, PRINT_ERROR_CODES, assertItemFits, canDelete, claimJob, epochS,
+  DRAFT_TTL_S, ItemTooLargeError, MAX_COPIES, MAX_LABELS, PAIRING_MS, PRINT_ERROR_CODES, assertItemFits, canDelete, claimJob, epochS,
   extendLease, finishJob, labelKind, nextPending, normalizeCode, pairingCode, queueJob, recoverExpired, reportStrip, stripKey,
   type PrintAgent, type PrintErrorCode, type PrintJob, type PrintStripItem, type PrintStripStatus,
 } from '../lib/print-jobs.js';
@@ -124,7 +124,15 @@ async function createJob(body: Record<string, unknown>, user: User) {
   const ids = Array.isArray(body.itemIds) ? body.itemIds.filter((v): v is string => typeof v === 'string') : [];
   if (!ids.length || ids.length !== (body.itemIds as unknown[]).length) return err('itemIds required');
   if (new Set(ids).size !== ids.length) return err('Duplicate items');
-  if (ids.length > MAX_LABELS) return err(`At most ${MAX_LABELS} labels per job`);
+  // copies: { [itemId]: n } — identical labels printed one after another.
+  const copiesIn = body.copies && typeof body.copies === 'object' && !Array.isArray(body.copies) ? body.copies as Record<string, unknown> : {};
+  const copies = new Map<string, number>();
+  for (const id of ids) {
+    const n = copiesIn[id] === undefined ? 1 : Number(copiesIn[id]);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_COPIES) return err('Invalid copies');
+    copies.set(id, n);
+  }
+  if ([...copies.values()].reduce((a, b) => a + b, 0) > MAX_LABELS) return err(`At most ${MAX_LABELS} labels per job`);
   const centerMm = body.centerMm === undefined ? CENTER_MM.default : Number(body.centerMm);
   if (!Number.isFinite(centerMm) || centerMm < CENTER_MM.min || centerMm > CENTER_MM.max) return err('Invalid centerMm');
   const printName = body.printName === true;
@@ -132,11 +140,12 @@ async function createJob(body: Record<string, unknown>, user: User) {
   const inventory = new Map((await dbScan<InventoryItem>(INVENTORY)).map(i => [i.id, i]));
   const missing = ids.filter(id => !inventory.has(id));
   if (missing.length) return err(`Unknown items: ${missing.join(', ')}`, 404);
-  const items = ids.map(id => ({ id, kind: labelKind(inventory.get(id)!.category) }));
+  const items = ids.map(id => ({ id, kind: labelKind(inventory.get(id)!.category), ...(copies.get(id)! > 1 ? { copies: copies.get(id)! } : {}) }));
 
   let strips;
   try {
-    strips = await renderLabels(items.map(i => ({ code: i.id, kind: i.kind, name: cleanName(inventory.get(i.id)!.name) })), { centerMm, printName }, await loadAssets());
+    const labels = items.flatMap(i => Array.from({ length: i.copies ?? 1 }, () => ({ code: i.id, kind: i.kind, name: cleanName(inventory.get(i.id)!.name) })));
+    strips = await renderLabels(labels, { centerMm, printName }, await loadAssets());
   } catch (e) {
     if (e instanceof LabelTooLongError) return err(`Label ${e.code} is too long to print`);
     throw e;

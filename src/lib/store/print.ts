@@ -16,9 +16,12 @@ interface PrintState {
   itemIds: string[] | null;
   /** The job the dialog shows (a draft with previews, or one in the queue). */
   jobId: string | null;
+  /** Labels per item (absent = 1): e.g. a flag for each end of a long cable. */
+  copies: Record<string, number>;
+  setCopies: (id: string, n: number) => void;
   centerInput: string;
   printName: boolean;
-  error: 'invalidCenter' | 'requestFailed' | 'agentMissing' | null;
+  error: 'invalidCenter' | 'tooMany' | 'requestFailed' | null;
   openForItems: (ids: string[]) => void;
   openJob: (jobId: string, itemIds: string[]) => void;
   setJob: (jobId: string | null) => void;
@@ -46,7 +49,9 @@ export const printStore = createStore<PrintState>(set => ({
   centerInput: String(CENTER_MM.default),
   printName: false,
   error: null,
-  openForItems: ids => set({ itemIds: ids, jobId: null, error: null }),
+  copies: {},
+  setCopies: (id, n) => set(s => ({ copies: { ...s.copies, [id]: n }, error: null })),
+  openForItems: ids => set({ itemIds: ids, jobId: null, copies: {}, error: null }),
   openJob: (jobId, itemIds) => set({ itemIds, jobId, error: null }),
   setJob: jobId => set({ jobId, error: null }),
   setCenterInput: centerInput => set({ centerInput, error: null }),

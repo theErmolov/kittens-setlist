@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {
-  INVENTORY_CATEGORIES, INVENTORY_STATUSES, activeFilterCount, compareInventory, emptyInventoryFilter, filterInventory, inventoryFacets, kindCategory, inputToFields, inventoryCode, itemToInput, labelText, matchesInventoryQuery, nextCodes, parseLength,
+  INVENTORY_CATEGORIES, INVENTORY_STATUSES, activeFilterCount, compareInventory, sortInventory, emptyInventoryFilter, filterInventory, inventoryFacets, kindCategory, inputToFields, inventoryCode, itemToInput, labelText, matchesInventoryQuery, nextCodes, parseLength,
 } from '../src/lib/inventory.ts';
 
 const item = (category, number, extra = {}) => ({ id: inventoryCode(category, number), category, number, status: 'ok', createdAt: '', createdBy: '', ...extra });
@@ -98,4 +98,15 @@ test('plug and stand types are offered only for a single category in scope', () 
   assert.deepEqual(facet({ group: 'stand' }, 'kinds'), { mic: 1, speaker: 1 });
   assert.deepEqual(facet({ group: 'cables' }, 'kinds'), {});
   assert.equal(activeFilterCount(filter({ group: 'cables', lengths: [3, 6], query: 'x' })), 3);
+});
+
+test('the list sorts by code, or newest first to find what was just added', () => {
+  const items = [
+    { id: 'XL-002', category: 'xlr', number: 2, createdAt: '2026-12-20T10:00:00Z' },
+    { id: 'GR-001', category: 'gear', number: 1, createdAt: '2026-12-21T09:00:00Z' },
+    { id: 'XL-001', category: 'xlr', number: 1, createdAt: '2026-12-18T10:00:00Z' },
+    { id: 'XL-003', category: 'xlr', number: 3, createdAt: '2026-12-21T09:00:00Z' },
+  ];
+  assert.deepEqual(sortInventory(items, 'code').map(i => i.id), ['XL-001', 'XL-002', 'XL-003', 'GR-001']);
+  assert.deepEqual(sortInventory(items, 'recent').map(i => i.id), ['GR-001', 'XL-003', 'XL-002', 'XL-001'], 'same moment: later code first');
 });

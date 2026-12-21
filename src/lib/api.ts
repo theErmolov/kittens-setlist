@@ -202,7 +202,7 @@ export async function getPrintJob(id: string): Promise<PrintJobDetail> {
 }
 
 /** Renders the labels on the server and stores a draft: nothing prints until it is confirmed. */
-export async function createPrintJob(input: { itemIds: string[]; centerMm: number; printName: boolean }): Promise<PrintJobDetail> {
+export async function createPrintJob(input: { itemIds: string[]; copies: Record<string, number>; centerMm: number; printName: boolean }): Promise<PrintJobDetail> {
   return req('/print/jobs', { method: 'POST', body: JSON.stringify(input) });
 }
 

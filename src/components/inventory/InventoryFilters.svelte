@@ -4,11 +4,12 @@
    * (cable type, length, plug or stand type) and the status. Shown as the sidebar on mid/big and in the drawer on small screens.
    */
   import { Checkbox } from '$components/ui/checkbox';
+  import { ToggleGroup, ToggleGroupItem } from '$components/ui/toggle-group';
   import { lang } from '$lib/i18n';
   import { inventoryText } from '$lib/inventoryI18n';
   import { useStore } from '$lib/store/bridge';
   import { inventoryStore } from '$lib/store/inventory';
-  import { INVENTORY_GROUPS, categoryDef, formatLength, kindCategory, type FacetValue, type InventoryFacets } from '$lib/inventory';
+  import { INVENTORY_GROUPS, categoryDef, formatLength, kindCategory, type FacetValue, type InventoryFacets, type InventorySort } from '$lib/inventory';
   import { cn } from '$lib/utils';
   import type { InventoryCategory, InventoryStatus } from '$lib/types';
 
@@ -18,6 +19,8 @@
 
   const st = inventoryStore.getState;
   const filter = useStore(inventoryStore, s => s.filter);
+  const sort = useStore(inventoryStore, s => s.sort);
+  const toggleClass = 'flex-1 px-3 text-body text-muted-foreground hover:border-primary hover:text-primary-ink on:border-primary on:bg-primary-soft on:text-primary-ink';
   const groupEmoji = new Map(INVENTORY_GROUPS.map(g => [g.id, g.emoji]));
   const kindDef = $derived(kindCategory($filter));
   const headingClass = 'text-micro font-bold uppercase tracking-[0.04em] text-muted-foreground';
@@ -47,6 +50,13 @@
 {/snippet}
 
 <div class="flex flex-col gap-5">
+  {#snippet sortBody()}
+    <ToggleGroup type="single" variant="outline" spacing={2} class="w-full" value={$sort} onValueChange={v => { if (v) st().setSort(v as InventorySort); }}>
+      <ToggleGroupItem value="code" class={toggleClass}>{$inventoryText.sortCode}</ToggleGroupItem>
+      <ToggleGroupItem value="recent" class={toggleClass}>{$inventoryText.sortRecent}</ToggleGroupItem>
+    </ToggleGroup>
+  {/snippet}
+  {@render section($inventoryText.sort, sortBody)}
   {#snippet groups()}
     <ul class="flex flex-col gap-0.5">
       {#if $filter.group}

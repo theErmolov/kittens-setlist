@@ -66,6 +66,13 @@ export function compareInventory(a: Pick<InventoryItem, 'category' | 'number'>, 
   return (categoryOrder.get(a.category) ?? 99) - (categoryOrder.get(b.category) ?? 99) || a.number - b.number;
 }
 
+export type InventorySort = 'code' | 'recent';
+
+/** The list order: by code (category, then number) or newest first, by when the item was added. */
+export function sortInventory<T extends Pick<InventoryItem, 'category' | 'number' | 'createdAt'>>(items: T[], sort: InventorySort): T[] {
+  return [...items].sort(sort === 'recent' ? (a, b) => b.createdAt.localeCompare(a.createdAt) || compareInventory(b, a) : compareInventory);
+}
+
 /**
  * Whether an item matches a search. A code-like query matches by code, however it is typed:
  * "xl14", "XL-014", "xl 14" → XL-014; a bare number "14" → item 14 of every category; letters alone "xl" → that prefix.

@@ -5,7 +5,7 @@
 import { createStore } from 'zustand/vanilla';
 import { persistChoices } from './persist';
 import type { InventoryCategory, InventoryItem, InventoryStatus } from '$lib/types';
-import { emptyInventoryFilter, type InventoryFilter, type InventoryGroup } from '$lib/inventory';
+import { emptyInventoryFilter, type InventoryFilter, type InventoryGroup, type InventorySort } from '$lib/inventory';
 
 export interface InventoryDraft {
   category: InventoryCategory;
@@ -26,6 +26,8 @@ export const emptyInventoryDraft = (category: InventoryCategory): InventoryDraft
 
 interface InventoryState {
   filter: InventoryFilter;
+  sort: InventorySort;
+  setSort: (sort: InventorySort) => void;
   setQuery: (query: string) => void;
   /** Choosing a group starts its properties afresh; choosing the current one again clears it. */
   setGroup: (group: InventoryGroup | null) => void;
@@ -43,6 +45,10 @@ interface InventoryState {
   modal: 'add' | 'edit' | 'done' | null;
   editId: string | null;
   created: InventoryItem[];
+  /** Codes added since the last print from the "Added" view, oldest first: adding in several rounds collects one batch. */
+  recent: string[];
+  removeRecent: (id: string) => void;
+  clearRecent: () => void;
   /** The category of the last add: the next add starts there (gear is usually added in series). */
   lastCategory: InventoryCategory;
   draft: InventoryDraft;
@@ -61,6 +67,8 @@ const toggle = <T>(list: T[], value: T): T[] => (list.includes(value) ? list.fil
 
 export const inventoryStore = createStore<InventoryState>(set => ({
   filter: emptyInventoryFilter(),
+  sort: 'code',
+  setSort: sort => set({ sort }),
   setQuery: query => set(s => ({ filter: { ...s.filter, query } })),
   setGroup: group => set(s => ({
     filter: { ...s.filter, group: group === s.filter.group ? null : group, categories: [], lengths: [], kinds: [] },
@@ -76,11 +84,18 @@ export const inventoryStore = createStore<InventoryState>(set => ({
   modal: null,
   editId: null,
   created: [],
+  recent: [],
+  removeRecent: id => set(s => ({ recent: s.recent.filter(r => r !== id) })),
+  clearRecent: () => set({ recent: [] }),
   lastCategory: 'xlr',
   draft: emptyInventoryDraft('xlr'),
   openAdd: () => set({ modal: 'add', editId: null, created: [] }),
   openEdit: id => set({ modal: 'edit', editId: id, created: [] }),
-  showCreated: items => set({ modal: 'done', created: items, ...(items[0] ? { lastCategory: items[0].category } : {}) }),
+  showCreated: items => set(s => ({
+    modal: 'done', created: items,
+    recent: [...s.recent, ...items.map(i => i.id).filter(id => !s.recent.includes(id))],
+    ...(items[0] ? { lastCategory: items[0].category } : {}),
+  })),
   closeModal: () => set({ modal: null, editId: null, created: [] }),
   setDraft: patch => set(s => ({ draft: { ...s.draft, ...patch } })),
   resetDraft: draft => set({ draft }),
@@ -89,4 +104,4 @@ export const inventoryStore = createStore<InventoryState>(set => ({
   setDeleteTarget: deleteTargetId => set({ deleteTargetId }),
 }));
 
-persistChoices(inventoryStore, 'inventory', ['lastCategory']);
+persistChoices(inventoryStore, 'inventory', ['lastCategory', 'recent', 'sort']);

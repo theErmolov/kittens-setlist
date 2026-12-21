@@ -14,6 +14,7 @@
   import { Label } from '$components/ui/label';
   import IconButton from '$components/shared/IconButton.svelte';
   import LabelPreview from './LabelPreview.svelte';
+  import ConnectorHelp from './ConnectorHelp.svelte';
   import { inventoryQuery } from '$lib/query/queries';
   import { useInventoryMutations } from '$lib/query/shell';
   import { useStore } from '$lib/store/bridge';
@@ -36,6 +37,10 @@
 
   const modal = useStore(inventoryStore, s => s.modal);
   const created = useStore(inventoryStore, s => s.created);
+  const recentIds = useStore(inventoryStore, s => s.recent);
+  /** Everything added since the last print, oldest first (items deleted meanwhile drop out). */
+  const recent = $derived($recentIds.map(id => items.find(i => i.id === id)).filter(i => i !== undefined));
+  const justCreated = $derived(new Set($created.map(i => i.id)));
   const draft = useStore(inventoryStore, s => s.draft);
   const setDraft = (patch: Partial<ReturnType<typeof st>['draft']>) => st().setDraft({ ...patch, error: null });
 
@@ -83,7 +88,8 @@
 
   /** Straight to printing what was just added (the print dialog replaces this one). */
   function printCreated() {
-    const ids = st().created.map(i => i.id);
+    const ids = recent.map(i => i.id);
+    st().clearRecent();
     closeModal();
     printStore.getState().openForItems(ids);
   }
@@ -140,20 +146,18 @@
 
     {#if $modal === 'done'}
       <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
-        {#each $created as item (item.id)}
+        {#each recent as item (item.id)}
           <li class="flex items-center gap-2">
-            <LabelPreview code={item.id} flag={categoryDef(item.category).cable} />
-            <IconButton icon="📋" label={$inventoryText.copyLabel} class="ml-auto text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => copy(labelText(item))} />
+            <LabelPreview code={item.id} flag={categoryDef(item.category).cable} class={justCreated.has(item.id) ? 'border-primary' : ''} />
+            <span class="min-w-0 truncate text-muted-foreground">{categoryDef(item.category).nameRequired && item.name ? item.name : $inventoryText.categories[item.category]}</span>
+            <IconButton icon="✕" label={$printText.removeFromList.replace('{code}', item.id)} class="ml-auto text-muted-foreground hover:border-primary hover:text-foreground" onclick={() => st().removeRecent(item.id)} />
           </li>
         {/each}
       </ul>
       <Dialog.Footer class="mx-0 mb-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2 rounded-none border-t border-border bg-transparent p-0 pt-3">
-        {#if $created.length > 1}
-          <Button variant="outline" size="lg" class="mr-auto max-mid:px-2.5 max-mid:text-small" onclick={() => copy($created.map(labelText).join('\n'))}>{$inventoryText.copyAll}</Button>
-        {/if}
         <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={closeModal}>{$inventoryText.close}</Button>
         <Button variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={addMore}>{$inventoryText.addMore}</Button>
-        <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={printCreated}>🖨️&nbsp;{$printText.printSelected}</Button>
+        <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" disabled={!recent.length} onclick={printCreated}>🖨️&nbsp;{$printText.printSelected}{#if recent.length > 1}&nbsp;<span class="tabular-nums">{recent.length}</span>{/if}</Button>
       </Dialog.Footer>
     {:else}
       <form class="flex min-h-0 flex-1 flex-col gap-3" onsubmit={e => { e.preventDefault(); void save(); }}>
@@ -207,12 +211,15 @@
               <div class="flex flex-col gap-1.5" role="group" aria-labelledby="inv-kind">
                 <span id="inv-kind" class={labelClass}>{$inventoryText.kindLabels[def.id]}</span>
                 <!-- Pressing the chosen option again clears it. -->
-                <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.kind}
-                  onValueChange={v => setDraft({ kind: v ?? '' })}>
-                  {#each def.kinds as kind (kind)}
-                    <ToggleGroupItem value={kind} class={toggleClass}>{$inventoryText.kinds[kind] ?? kind}</ToggleGroupItem>
-                  {/each}
-                </ToggleGroup>
+                <div class="flex items-start gap-2">
+                  <ToggleGroup type="single" variant="outline" spacing={2} class="max-w-full flex-wrap" value={$draft.kind}
+                    onValueChange={v => setDraft({ kind: v ?? '' })}>
+                    {#each def.kinds as kind (kind)}
+                      <ToggleGroupItem value={kind} class={toggleClass}>{$inventoryText.kinds[kind] ?? kind}</ToggleGroupItem>
+                    {/each}
+                  </ToggleGroup>
+                  {#if def.id === 'power'}<ConnectorHelp kinds={def.kinds} />{/if}
+                </div>
               </div>
           {/if}
 

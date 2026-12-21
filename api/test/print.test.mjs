@@ -261,10 +261,13 @@ test('a printer error before sending fails the job safely; unknown or invalid in
   assert.equal(failed.strips[0].status, 'PENDING', 'nothing reached the tape');
   assert.equal(failed.detail, 'RFCOMM open failed');
 
-  for (const body of [{}, { itemIds: [] }, { itemIds: ['XL-001', 'XL-001'] }, { itemIds: ['XL-001'], centerMm: 10 }, { itemIds: ['XL-001'], centerMm: 60 }]) {
+  for (const body of [{}, { itemIds: [] }, { itemIds: ['XL-001', 'XL-001'] }, { itemIds: ['XL-001'], centerMm: 9 }, { itemIds: ['XL-001'], centerMm: 60 }, { itemIds: ['XL-001'], copies: { 'XL-001': 0 } }, { itemIds: ['XL-001'], copies: { 'XL-001': 6 } }]) {
     assert.equal((await admin_('POST', '/print/jobs', body)).statusCode, 400, JSON.stringify(body));
   }
   assert.equal((await admin_('POST', '/print/jobs', { itemIds: ['XX-404'] })).statusCode, 404);
+  const twice = json(await admin_('POST', '/print/jobs', { itemIds: ['XL-002', 'GR-001'], copies: { 'XL-002': 2 }, centerMm: 10 }));
+  assert.deepEqual(twice.job.items, [{ id: 'XL-002', kind: 'flag', copies: 2 }, { id: 'GR-001', kind: 'tag' }]);
+  assert.deepEqual(twice.job.strips.flatMap(s => s.codes), ['XL-002', 'XL-002', 'GR-001'], 'copies print one after another');
   assert.equal((await admin_('POST', '/print/jobs', { itemIds: Array.from({ length: 101 }, (_, i) => `XL-${i}`) })).statusCode, 400);
   assert.equal((await agentCall(token, 'POST', `/print/agent/jobs/${job.id}/finish`, { error: 'bogus' })).statusCode, 400);
 });

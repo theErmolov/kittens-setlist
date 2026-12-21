@@ -7,6 +7,7 @@ const strings = {
     title: 'Print labels', flags: 'Cable flags: {n}', tags: 'Stickers: {n}',
     centerMm: 'Flag centre, mm', centerHint: 'The blank middle that wraps around the cable, {min}–{max} mm.',
     printName: 'Print the name on stickers',
+    copies: 'Copies', copiesOf: 'Copies of {code}', addedToPrint: 'Recently added: {n}',
     preview: 'Show preview', previewing: 'Rendering…',
     strip: 'Strip {n} of {total} · {mm} mm', previewHint: 'This is exactly what prints. Cut along the dashed lines; the short dashes in a flag mark where the cable goes.',
     print: 'Print', change: 'Change', close: 'Close', retry: 'Print again', delete: 'Delete',
@@ -26,13 +27,14 @@ const strings = {
     jobsEmpty: 'No jobs yet. Tick items in the inventory and press Print.',
     cols: { created: 'Created', labels: 'Labels', status: 'Status' },
     open: 'Open', deleteConfirm: 'Delete this job? Labels already printed stay on the gear.',
-    selectAll: 'Select all', select: 'Select {code}', selected: 'Selected: {n}', printSelected: 'Print', clearSelection: 'Clear selection', printOne: 'Print label',
+    removeFromList: 'Remove {code} from the list', selectAll: 'Select all', select: 'Select {code}', selected: 'Selected: {n}', printSelected: 'Print', clearSelection: 'Clear selection', printOne: 'Print label',
   },
   ru: {
     nav: 'Печать',
     title: 'Печать наклеек', flags: 'Флажки на кабели: {n}', tags: 'Наклейки: {n}',
     centerMm: 'Середина флажка, мм', centerHint: 'Пустая часть, которая оборачивается вокруг кабеля: {min}–{max} мм.',
     printName: 'Печатать название на наклейках',
+    copies: 'Сколько экземпляров', copiesOf: 'Экземпляров {code}', addedToPrint: 'Недавно добавлено: {n}',
     preview: 'Показать превью', previewing: 'Рисую…',
     strip: 'Полоса {n} из {total} · {mm} мм', previewHint: 'Ровно так и напечатается. Режьте по пунктиру; короткие черточки на флажке показывают, где кабель.',
     print: 'Печатать', change: 'Изменить', close: 'Закрыть', retry: 'Напечатать снова', delete: 'Удалить',
@@ -52,7 +54,7 @@ const strings = {
     jobsEmpty: 'Заданий пока нет. Отметьте вещи в инвентаре и нажмите «Напечатать».',
     cols: { created: 'Создано', labels: 'Наклейки', status: 'Статус' },
     open: 'Открыть', deleteConfirm: 'Удалить задание? Уже напечатанные наклейки останутся на вещах.',
-    selectAll: 'Выбрать все', select: 'Выбрать {code}', selected: 'Выбрано: {n}', printSelected: 'Напечатать', clearSelection: 'Снять выбор', printOne: 'Напечатать наклейку',
+    removeFromList: 'Убрать {code} из списка', selectAll: 'Выбрать все', select: 'Выбрать {code}', selected: 'Выбрано: {n}', printSelected: 'Напечатать', clearSelection: 'Снять выбор', printOne: 'Напечатать наклейку',
   },
 };
 

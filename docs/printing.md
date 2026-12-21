@@ -121,3 +121,14 @@ KITTENS_PRINT_CONFIG=/tmp/kp.json print-agent/kittens-print run       # add --dr
 Put the new artwork (black on white, any size) at `api/print-art/cat.png`, then run `node api/scripts/convert-cat.mjs`.
 - The script crops the white margins, scales the drawing to 64 dots tall by area averaging, and writes `api/src/print/cat-bitmap.ts`.
 - `--threshold` (default 0.4) trades thin lines against blotches.
+
+## Connector photos
+
+The ❓ next to the power-plug choice (`src/components/inventory/ConnectorHelp.svelte`) shows photos from Wikimedia Commons in `static/connectors/`, credited in the popover. They are 330 px thumbnails, unedited:
+
+| File | Source | Author | Licence |
+|---|---|---|---|
+| `C13.jpg` | [IEC 60320 C13 connector](https://commons.wikimedia.org/wiki/File:IEC_60320_C13_connector.jpg) | Christiankral | CC BY 4.0 |
+| `C7.jpg` | [IEC 60320 C7 connector](https://commons.wikimedia.org/wiki/File:IEC_60320_C7_connector.jpg) | Swift.Hg | CC BY-SA 3.0 |
+| `C5.jpg` | [IEC 60320 C5 connector](https://commons.wikimedia.org/wiki/File:IEC_60320_C5_connector.jpg) | Swift.Hg | CC BY-SA 3.0 |
+| `powerCON.jpg` | [Neutrik PowerCON type B](https://commons.wikimedia.org/wiki/File:Neutrik_PowerCON_type_B.jpg) | DJSparky | CC BY-SA 4.0 |

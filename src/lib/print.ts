@@ -2,8 +2,9 @@
 import type { PrintAgentInfo, PrintJob, PrintJobStatus } from '$lib/types';
 import { formatDate } from '$lib/utils';
 
-export const CENTER_MM = { default: 25, min: 20, max: 50 } as const;
+export const CENTER_MM = { default: 25, min: 10, max: 50 } as const;
 export const MAX_PRINT_LABELS = 100;
+export const COPY_CHOICES = [1, 2, 3] as const;
 /** The agent heartbeats every 15 s while it runs. */
 export const AGENT_ONLINE_MS = 45_000;
 
@@ -20,6 +21,9 @@ export const agentOnline = (agent: PrintAgentInfo, now: number) =>
 
 /** Labels a job printed for sure. */
 export const printedCodes = (job: PrintJob) => job.strips.filter(s => s.status === 'COMPLETED').flatMap(s => s.codes);
+
+/** The job's items as codes, "XL-001 ×2" for copies. */
+export const jobCodes = (job: PrintJob) => job.items.map(i => (i.copies && i.copies > 1 ? `${i.id} ×${i.copies}` : i.id));
 
 /** "XL-001, XL-002, GR-001 +4" */
 export function codesSummary(codes: string[], shown = 3): string {

@@ -21,7 +21,9 @@
   import { below } from '$lib/breakpoints';
   import { printText } from '$lib/printI18n';
   import { categoryDef } from '$lib/inventory';
-  import { CENTER_MM, agentOnline, canReprint, dotsToMm, isActive, parseCenterMm } from '$lib/print';
+  import { inventoryText } from '$lib/inventoryI18n';
+  import { CENTER_MM, COPY_CHOICES, MAX_PRINT_LABELS, agentOnline, canReprint, dotsToMm, isActive, parseCenterMm } from '$lib/print';
+  import { ToggleGroup, ToggleGroupItem } from '$components/ui/toggle-group';
   import PrintStatusBadge from './PrintStatusBadge.svelte';
 
   const st = printStore.getState;
@@ -31,6 +33,7 @@
   const centerInput = useStore(printStore, s => s.centerInput);
   const printName = useStore(printStore, s => s.printName);
   const error = useStore(printStore, s => s.error);
+  const copies = useStore(printStore, s => s.copies);
 
   const inventory = createQuery(() => inventoryQuery());
   const agents = createQuery(() => ({ ...printAgentsQuery(), refetchInterval: 10_000 }));
@@ -41,8 +44,10 @@
   }));
 
   const items = $derived(($itemIds ?? []).map(id => (inventory.data ?? []).find(i => i.id === id)).filter(i => i !== undefined));
-  const flagCount = $derived(items.filter(i => categoryDef(i.category).cable).length);
-  const tagCount = $derived(items.length - flagCount);
+  const copiesOf = (id: string) => $copies[id] ?? 1;
+  const flagCount = $derived(items.filter(i => categoryDef(i.category).cable).reduce((n, i) => n + copiesOf(i.id), 0));
+  const tagCount = $derived(items.filter(i => !categoryDef(i.category).cable).reduce((n, i) => n + copiesOf(i.id), 0));
+  const toggleClass = 'w-10 px-0 text-body text-muted-foreground hover:border-primary hover:text-primary-ink on:border-primary on:bg-primary-soft on:text-primary-ink';
   const job = $derived($jobId ? detail.data?.job ?? null : null);
   const previews = $derived(detail.data?.previews ?? []);
   const liveAgent = $derived((agents.data ?? []).find(a => agentOnline(a, Date.now())));
@@ -54,8 +59,9 @@
   async function makePreview() {
     const centerMm = parseCenterMm(st().centerInput);
     if (flagCount && centerMm === null) { st().setError('invalidCenter'); return; }
+    if (flagCount + tagCount > MAX_PRINT_LABELS) { st().setError('tooMany'); return; }
     try {
-      const created = await mutations.create.mutateAsync({ itemIds: st().itemIds ?? [], centerMm: centerMm ?? CENTER_MM.default, printName: st().printName });
+      const created = await mutations.create.mutateAsync({ itemIds: st().itemIds ?? [], copies: st().copies, centerMm: centerMm ?? CENTER_MM.default, printName: st().printName });
       st().setJob(created.job.id);
     } catch { st().setError('requestFailed'); }
   }
@@ -91,6 +97,7 @@
 
   const errorText = $derived(
     $error === 'invalidCenter' ? fill($printText.invalidCenter, CENTER_MM)
+    : $error === 'tooMany' ? fill($printText.tooMany, { max: MAX_PRINT_LABELS })
     : $error === 'requestFailed' ? $printText.requestFailed
     : '',
   );
@@ -111,6 +118,25 @@
       {#if !$jobId}
         <form id="print-options" class="flex flex-col gap-3.5" onsubmit={e => { e.preventDefault(); void makePreview(); }}>
           <fieldset disabled={busy} class="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
+            <div class="flex flex-col gap-1.5" role="group" aria-labelledby="print-copies">
+              <span id="print-copies" class={labelClass}>{$printText.copies}</span>
+              <ul class="flex flex-col gap-1.5">
+                {#each items as item (item.id)}
+                  <li class="flex items-center gap-3">
+                    <span class="min-w-0 flex-1 truncate">
+                      <span class="font-mono font-semibold">{item.id}</span>
+                      <span class="text-muted-foreground"> · {categoryDef(item.category).nameRequired && item.name ? item.name : $inventoryText.categories[item.category]}</span>
+                    </span>
+                    <ToggleGroup type="single" variant="outline" spacing={2} value={String(copiesOf(item.id))}
+                      aria-label={fill($printText.copiesOf, { code: item.id })} onValueChange={v => { if (v) st().setCopies(item.id, Number(v)); }}>
+                      {#each COPY_CHOICES as n (n)}
+                        <ToggleGroupItem value={String(n)} class={toggleClass}>{n}×</ToggleGroupItem>
+                      {/each}
+                    </ToggleGroup>
+                  </li>
+                {/each}
+              </ul>
+            </div>
             {#if flagCount}
               <div class="flex flex-col gap-1.5">
                 <Label for="print-center" class={labelClass}>{$printText.centerMm}</Label>
