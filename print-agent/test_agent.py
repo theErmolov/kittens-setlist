@@ -130,6 +130,50 @@ class Run(unittest.TestCase):
         self.assertEqual(len(printer.printed), 1)
 
 
+FAKE_WORKER = r"""
+import json, sys, base64
+mode = sys.argv[1]
+if mode == 'unreachable':
+    print(json.dumps({'error': {'code': 'printer_unreachable', 'message': 'RFCOMM open failed', 'sent': False}}), flush=True); sys.exit(1)
+print('driver noise goes to stderr', file=sys.stderr)
+print(json.dumps({'ok': True}), flush=True)
+for n, line in enumerate(sys.stdin):
+    req = json.loads(line)
+    if mode == 'die' and n == 1: sys.exit(3)
+    if mode == 'tape' and n == 0:
+        print(json.dumps({'error': {'code': 'printer_not_ready', 'message': 'No tape', 'sent': False}}), flush=True); sys.exit(1)
+    with open(sys.argv[2], 'a') as log: log.write(f"{len(base64.b64decode(req['raster']))} {req['chain']}\n")
+    print(json.dumps({'ok': True}), flush=True)
+"""
+
+
+class Subprocess(unittest.TestCase):
+    """The real printer runs in a child process per job, so a stuck Bluetooth channel dies with it."""
+
+    def printer(self, mode, log):
+        return agent.SubprocessPrinter('PT-P300', command=[sys.executable, '-c', FAKE_WORKER, mode, log])
+
+    def test_a_job_goes_through_the_child_and_the_child_exits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = f'{tmp}/log'
+            api, printer = FakeApi(), self.printer('ok', log)
+            self.assertEqual(agent.process_job(api, lambda: printer, claim(strip(0), strip(1)), sleep=lambda s: None, heartbeat_s=3600), 'COMPLETED')
+            self.assertEqual(Path(log).read_text(), '48 True\n48 False\n')
+            self.assertIsNone(printer.proc, 'the child is gone after the job')
+
+    def test_child_errors_map_to_safe_or_unknown_outcomes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            api = FakeApi()
+            agent.process_job(api, lambda: self.printer('unreachable', f'{tmp}/log'), claim(strip(0)), sleep=lambda s: None, heartbeat_s=3600)
+            self.assertEqual((api.reports(), api.calls[-1][1]['error']), ([], 'printer_unreachable'))
+            api = FakeApi()
+            agent.process_job(api, lambda: self.printer('tape', f'{tmp}/log'), claim(strip(0)), sleep=lambda s: None, heartbeat_s=3600)
+            self.assertEqual(api.reports(), [('0', 'PRINTING'), ('0', 'FAILED')])
+            api = FakeApi()
+            agent.process_job(api, lambda: self.printer('die', f'{tmp}/log'), claim(strip(0), strip(1)), sleep=lambda s: None, heartbeat_s=3600)
+            self.assertEqual(api.reports(), [('0', 'PRINTING'), ('0', 'COMPLETED'), ('1', 'PRINTING'), ('1', 'UNKNOWN')], 'a child dying mid-strip may have printed')
+
+
 class DryRun(unittest.TestCase):
     def test_saves_the_raster_and_a_viewable_bitmap(self):
         data = bytearray(2 * agent.LINE_BYTES)

@@ -22,6 +22,7 @@ import logging.handlers
 import os
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -190,6 +191,90 @@ class BrotherPrinter:
             self.lm.wait_for_print_completion(self.ser)
         except Exception as e:  # noqa: BLE001 — the tape may have moved: the outcome is unknown
             raise PrinterError('print_failed', str(e) or type(e).__name__, sent=True) from e
+
+
+class SubprocessPrinter:
+    """
+    The printer in a short-lived child process, one per job. macOS only fully releases an IOBluetooth RFCOMM channel when the
+    process that opened it exits: a long-running agent that opened the printer once could not open it again (RFCOMM open
+    failed) until restarted. The child holds the connection for the job's strips and exits afterwards.
+    Protocol: JSON lines. The child answers the opening with {"ok": true} or {"error": …}; each {"raster", "chain"} request
+    gets {"ok": true} once printed, or {"error": {"code", "message", "sent"}}.
+    """
+
+    def __init__(self, address, command=None, timeout=180):
+        self.address = address
+        self.command = command or [sys.executable, str(Path(__file__).resolve()), '--printer', address, '_worker']
+        self.timeout = timeout
+        self.proc = None
+
+    def _reply(self, sent_on_eof):
+        line = self.proc.stdout.readline()
+        if not line:
+            code = self.proc.wait(timeout=10)
+            raise PrinterError('print_failed' if sent_on_eof else 'printer_unreachable', f'The printer process exited ({code})', sent=sent_on_eof)
+        reply = json.loads(line)
+        if 'error' in reply:
+            e = reply['error']
+            raise PrinterError(e.get('code', 'print_failed'), e.get('message', ''), sent=bool(e.get('sent')))
+        return reply
+
+    def __enter__(self):
+        self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        try:
+            self._reply(sent_on_eof=False)
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def print_raster(self, data, chain):
+        try:
+            self.proc.stdin.write(json.dumps({'raster': base64.b64encode(data).decode(), 'chain': chain}) + '\n')
+            self.proc.stdin.flush()
+        except (BrokenPipeError, OSError) as e:
+            raise PrinterError('printer_unreachable', f'The printer process is gone: {e}') from e
+        self._reply(sent_on_eof=True)
+
+    def __exit__(self, *exc):
+        if self.proc is None:
+            return
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            self.proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+        self.proc = None
+
+
+def cmd_worker(args):
+    """The child side of SubprocessPrinter: one Bluetooth connection, strips from stdin, results to stdout."""
+    proto = os.fdopen(os.dup(1), 'w', buffering=1)
+    sys.stdout = sys.stderr  # the driver prints status registers; keep them out of the protocol
+    send = lambda obj: proto.write(json.dumps(obj) + '\n')  # noqa: E731
+    printer = BrotherPrinter(args.printer or DEFAULT_PRINTER)
+    try:
+        printer.__enter__()
+    except PrinterError as e:
+        send({'error': {'code': e.code, 'message': str(e), 'sent': False}})
+        return 1
+    try:
+        send({'ok': True})
+        for line in sys.stdin:
+            req = json.loads(line)
+            try:
+                printer.print_raster(base64.b64decode(req['raster']), chain=bool(req.get('chain')))
+                send({'ok': True})
+            except PrinterError as e:
+                send({'error': {'code': e.code, 'message': str(e), 'sent': e.sent}})
+                return 1
+        return 0
+    finally:
+        printer.__exit__()
 
 
 class DryRunPrinter:
@@ -396,11 +481,16 @@ def printer_from(args, config):
     if getattr(args, 'dry_run', None):
         return lambda: DryRunPrinter(args.dry_run), f'dry run into {args.dry_run}'
     address = args.printer or config.get('printer') or DEFAULT_PRINTER
-    return lambda: BrotherPrinter(address), f'printer {address}'
+    return lambda: SubprocessPrinter(address), f'printer {address}'
 
 
 def cmd_check(args):
-    open_printer, what = printer_from(args, load_config())
+    config = load_config()
+    if getattr(args, 'dry_run', None):
+        open_printer, what = printer_from(args, config)
+    else:  # a one-shot process: talk to the printer directly
+        address = args.printer or config.get('printer') or DEFAULT_PRINTER
+        open_printer, what = (lambda: BrotherPrinter(address)), f'printer {address}'
     with open_printer() as printer:
         print(f'{what}: {printer.describe()}')
     return 0
@@ -439,6 +529,7 @@ def main(argv=None):
     pair = sub.add_parser('pair', help='connect this Mac to the app')
     pair.add_argument('--name', help='how the agent is called in the app (default: this Mac\'s name)')
     sub.add_parser('devices', help='list paired Bluetooth devices')
+    sub.add_parser('_worker', help=argparse.SUPPRESS)
     check = sub.add_parser('check', help='connect to the printer and show its status')
     check.add_argument('--dry-run', metavar='DIR', help=argparse.SUPPRESS)
     run_p = sub.add_parser('run', help='print confirmed jobs until Ctrl-C')
@@ -446,7 +537,7 @@ def main(argv=None):
     run_p.add_argument('--once', action='store_true', help='handle at most one job, then exit')
     args = p.parse_args(argv)
     setup_logging(args.verbose)
-    handlers = {'pair': cmd_pair, 'devices': cmd_devices, 'check': cmd_check, 'run': cmd_run}
+    handlers = {'pair': cmd_pair, 'devices': cmd_devices, 'check': cmd_check, 'run': cmd_run, '_worker': cmd_worker}
     try:
         return handlers[args.command](args)
     except PrinterError as e:

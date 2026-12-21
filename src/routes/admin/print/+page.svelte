@@ -9,7 +9,7 @@
   import { useStore } from '$lib/store/bridge';
   import { printStore } from '$lib/store/print';
   import { showToast } from '$lib/store/toast';
-  import { agentOnline, codesSummary, formatWhen, isActive, needsAttention } from '$lib/print';
+  import { agentOnline, canReprint, codesSummary, formatWhen, isActive } from '$lib/print';
   import type { PrintAgentInfo, PrintJob } from '$lib/types';
   import { Button } from '$components/ui/button';
   import { Input } from '$components/ui/input';
@@ -66,7 +66,6 @@
   function jobActions(job: PrintJob): RowAction[] {
     return [
       { icon: '🔍', label: $printText.open, primary: true, onselect: () => st().openJob(job.id, job.items.map(i => i.id)) },
-      ...(needsAttention(job.status) ? [{ icon: '🖨️', label: $printText.retry, write: true, onselect: () => void retry(job) }] : []),
       { icon: '🗑️', label: $printText.delete, destructive: true, write: true, separatorBefore: true, onselect: () => st().setDeleteJob(job.id) },
     ];
   }
@@ -75,7 +74,7 @@
     { id: 'created', header: $printText.cols.created, meta: { cellClass: 'whitespace-nowrap max-mid:basis-full' }, cell: ({ row }) => formatWhen(row.original.confirmedAt ?? row.original.createdAt, $lang) },
     { id: 'labels', header: $printText.cols.labels, meta: { cellClass: 'whitespace-normal font-mono' }, cell: ({ row }) => codesSummary(row.original.items.map(i => i.id)) },
     { id: 'status', header: $printText.cols.status, cell: ({ row }) => renderSnippet(statusCell, row.original) },
-    { id: 'actions', header: '', meta: { cellClass: 'w-16 max-mid:ml-auto' }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
+    { id: 'actions', header: '', meta: { cellClass: 'w-1 whitespace-nowrap max-mid:ml-auto' }, cell: ({ row }) => renderSnippet(actionsCell, row.original) },
   ]);
   const table = createSvelteTable<PrintJob>({
     get data() { return sent; },
@@ -174,5 +173,10 @@
   </span>
 {/snippet}
 {#snippet actionsCell(job: PrintJob)}
-  <RowActions actions={jobActions(job)} />
+  <span class="inline-flex items-center gap-2">
+    {#if canReprint(job.status)}
+      <Button write variant="outline" class="px-3" disabled={mutations.confirm.isPending} onclick={() => void retry(job)}>🖨️&nbsp;{$printText.retry}</Button>
+    {/if}
+    <RowActions actions={jobActions(job)} />
+  </span>
 {/snippet}

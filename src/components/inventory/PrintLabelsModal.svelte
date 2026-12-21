@@ -21,7 +21,7 @@
   import { below } from '$lib/breakpoints';
   import { printText } from '$lib/printI18n';
   import { categoryDef } from '$lib/inventory';
-  import { CENTER_MM, agentOnline, dotsToMm, isActive, needsAttention, parseCenterMm } from '$lib/print';
+  import { CENTER_MM, agentOnline, canReprint, dotsToMm, isActive, parseCenterMm } from '$lib/print';
   import PrintStatusBadge from './PrintStatusBadge.svelte';
 
   const st = printStore.getState;
@@ -180,7 +180,7 @@
         <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" disabled={busy} onclick={sendToPrinter}>🖨️&nbsp;{$printText.print}</Button>
       {:else}
         <Button type="button" variant="outline" size="lg" class="max-mid:px-2.5 max-mid:text-small" onclick={closeModal}>{$printText.close}</Button>
-        {#if job && needsAttention(job.status)}
+        {#if job && canReprint(job.status)}
           <Button write size="lg" class="max-mid:px-2.5 max-mid:text-small" disabled={busy} onclick={sendToPrinter}>{$printText.retry}</Button>
         {/if}
       {/if}

@@ -204,6 +204,13 @@ test('a job is a draft with previews until confirmed; the agent prints it and re
   const finished = json(await agentCall(token, 'POST', `/print/agent/jobs/${job.id}/finish`, {}));
   assert.equal(finished.status, 'COMPLETED');
   assert.equal(json(await agentCall(token, 'POST', `/print/agent/jobs/${job.id}/finish`, {})).status, 'COMPLETED', 'finish is idempotent');
+  const again = json(await admin_('POST', `/print/jobs/${job.id}/confirm`));
+  assert.equal(again.status, 'PENDING', 'a printed job can be printed again on request');
+  assert.ok(again.strips.every(s => s.status === 'PENDING'), 'all of it');
+  assert.equal(again.attempts, 2);
+  await agentCall(token, 'POST', '/print/agent/claim');
+  assert.equal((await admin_('POST', `/print/jobs/${job.id}/confirm`)).statusCode, 409, 'not while it is being printed');
+  await agentCall(token, 'POST', `/print/agent/jobs/${job.id}/finish`, { error: 'printer_unreachable' });
   assert.equal((await admin_('DELETE', `/print/jobs/${job.id}`)).statusCode, 200);
   assert.equal(tables['kittens-print-strips'].size, 0, 'deleting a job removes its rasters');
 });

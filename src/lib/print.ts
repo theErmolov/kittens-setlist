@@ -12,6 +12,8 @@ export const dotsToMm = (dots: number) => Math.round((dots * 25.4) / 180);
 /** Waiting for, or in the hands of, the agent: worth polling. */
 export const isActive = (status: PrintJobStatus) => status === 'PENDING' || status === 'CLAIMED' || status === 'PRINTING';
 export const needsAttention = (status: PrintJobStatus) => status === 'FAILED' || status === 'UNKNOWN';
+/** A finished job a person may send again (a completed one prints whole, a failed one only what is missing). */
+export const canReprint = (status: PrintJobStatus) => needsAttention(status) || status === 'COMPLETED';
 
 export const agentOnline = (agent: PrintAgentInfo, now: number) =>
   agent.status === 'approved' && !!agent.lastSeenAt && now - Date.parse(agent.lastSeenAt) < AGENT_ONLINE_MS;

@@ -154,14 +154,18 @@ export function recoverExpired(job: PrintJob, now: number): PrintJob | null {
   };
 }
 
-/** Confirm a draft, or retry a failed/unknown job: only strips not known to be printed go again. */
+/**
+ * Confirm a draft, or print a finished job again (always a person's explicit request). A failed or unknown job resends only
+ * the strips not known to be printed; a completed one (labels lost or spoiled) prints whole again.
+ */
 export function queueJob(job: PrintJob, now: number): PrintJob | string {
-  if (job.status !== 'DRAFT' && job.status !== 'FAILED' && job.status !== 'UNKNOWN') return 'Job is not waiting for confirmation';
+  if (job.status !== 'DRAFT' && job.status !== 'FAILED' && job.status !== 'UNKNOWN' && job.status !== 'COMPLETED') return 'Job is being printed';
   const at = new Date(now).toISOString();
+  const all = job.status === 'COMPLETED';
   return {
     ...job,
     status: 'PENDING',
-    strips: job.strips.map(s => (s.status === 'COMPLETED' ? s : { ...s, status: 'PENDING' })),
+    strips: job.strips.map(s => (s.status === 'COMPLETED' && !all ? s : { ...s, status: 'PENDING' })),
     attempts: job.attempts + 1,
     confirmedAt: at,
     agentId: undefined,

@@ -58,6 +58,8 @@ The agent (`print-agent/agent.py`) only moves bytes. It does the following:
 
 It never draws or changes the artwork.
 
+Each job is printed in a short-lived child process (`kittens-print _worker`, driven by `SubprocessPrinter`). The main process keeps polling and reporting, while the child holds the Bluetooth connection for the job's strips and then exits. The reason is that macOS fully releases an IOBluetooth RFCOMM channel only when the process that opened it exits. A long-running agent that opened the printer once could not open it again (`RFCOMM open failed`) until it was restarted.
+
 ## Running the agent on the Mac
 
 Requirements: macOS with Bluetooth, Python 3, and git. Docker is not needed, and the agent must run natively because it uses IOBluetooth.
@@ -106,6 +108,7 @@ KITTENS_PRINT_CONFIG=/tmp/kp.json print-agent/kittens-print run       # add --dr
 
 | Symptom | Meaning / fix |
 |---|---|
+| `printer_unreachable` with `RFCOMM open failed` while `kittens-print check` also fails | Something else holds the printer's channel: another running agent or tool, or the phone app. Stop other agents (`pgrep -fl agent.py`), close the Brother app, then turn the printer off and on. |
 | `printer_unreachable` | Bluetooth did not connect. Turn the printer on, check that it appears in `kittens-print devices`, and allow the terminal Bluetooth access. Nothing was printed: *Print again* is safe. |
 | `printer_not_ready` | The printer reported an error (cover, tape, battery) or a tape other than 12 mm. Nothing was printed. |
 | `print_failed` / `UNKNOWN` | Something broke while data was being sent. Look at the tape before you retry. |
