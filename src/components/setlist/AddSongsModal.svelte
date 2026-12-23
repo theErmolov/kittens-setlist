@@ -50,7 +50,7 @@
 </script>
 
 <Dialog.Root open onOpenChange={o => { if (!o) onclose(); }}>
-  <Dialog.Content showCloseButton class="flex max-h-[80vh] flex-col gap-0 overflow-hidden p-0 mid:max-w-120 {mobileFullscreen}">
+  <Dialog.Content showCloseButton class="flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0 mid:h-[calc(100dvh-3rem)] mid:max-w-120 {mobileFullscreen}">
     <Dialog.Header class="shrink-0 border-b px-4.5 py-3.5">
       <Dialog.Title class="text-lead font-bold">{$t.addSongs.title}</Dialog.Title>
     </Dialog.Header>
