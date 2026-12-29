@@ -16,12 +16,15 @@ import { DynamoDBClient, CreateTableCommand, ListTablesCommand } from '@aws-sdk/
 import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { TABLES } from './tables.mjs';
 import { buildSeed, DEV_TOKEN } from './seed.mjs';
+import { sampleLinkStats } from './link-stats.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.LOCAL_DATA_DIR ?? join(root, '.dev-data');
 export const LOCAL_API_PORT = Number(process.env.LOCAL_API_PORT ?? 8787);
 /** Every response is delayed like a real network round trip, so loading states and request waterfalls show up in dev (`LOCAL_API_LATENCY_MS=0` turns it off). */
 const LATENCY_MS = Number(process.env.LOCAL_API_LATENCY_MS ?? 300);
+/** Stands in for the links page's Worker, which the real `/link-stats` handler asks (set LINK_STATS_URL and LINK_STATS_TOKEN to use another one). */
+const LINK_STATS_PATH = '/__links-page/stats';
 const DB_PORT = Number(process.env.LOCAL_DB_PORT ?? 8786);
 
 /** Deletes the local data, so the next start seeds it again. */
@@ -36,6 +39,7 @@ export async function startLocalApi({ log = console.info } = {}) {
   Object.assign(process.env, {
     AWS_ENDPOINT_URL_DYNAMODB: `http://127.0.0.1:${DB_PORT}`, AWS_REGION: 'eu-central-1',
     AWS_ACCESS_KEY_ID: 'local', AWS_SECRET_ACCESS_KEY: 'local', TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN ?? 'local-dev-token',
+    LINK_STATS_URL: process.env.LINK_STATS_URL ?? `http://127.0.0.1:${LOCAL_API_PORT}${LINK_STATS_PATH}`, LINK_STATS_TOKEN: process.env.LINK_STATS_TOKEN ?? 'local',
   });
   const client = new DynamoDBClient({});
   const existing = new Set((await client.send(new ListTablesCommand({}))).TableNames);
@@ -70,6 +74,11 @@ export async function startLocalApi({ log = console.info } = {}) {
   // 4. HTTP → Lambda event (API Gateway HTTP API payload v2)
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://local');
+    if (url.pathname === LINK_STATS_PATH) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(sampleLinkStats(Number(url.searchParams.get('days')))));
+      return;
+    }
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = chunks.length ? Buffer.concat(chunks).toString('utf8') : undefined;

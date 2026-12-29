@@ -36,4 +36,4 @@ Use `src/lib/setlistLayout.ts` for persisted row order and `src/lib/store/setlis
 
 - `/admin/links` (admin-only) shows visits and clicks of the public page links.kittens.band, a separate repo (`kittens-links`, Cloudflare Worker + D1). It stores the exact time, source and button of each visit or click (owner's decision) and nothing about the visitor: no cookies, IPs or IDs, so there is no consent banner. Keep it that way.
 - `?from=<mark>` names the source; without it the source is `direct` (the printed business cards carry the bare address, mixed with unmarked links on purpose).
-- `GET /link-stats` in the API proxies the Worker's `/stats` with a shared token: `LINK_STATS_TOKEN` in this repo's GitHub secrets equals the Worker secret `STATS_TOKEN`. Change both together. For local work set `LINK_STATS_URL` and `LINK_STATS_TOKEN`.
+- `GET /link-stats` in the API proxies the Worker's `/stats` with a shared token: `LINK_STATS_TOKEN` in this repo's GitHub secrets equals the Worker secret `STATS_TOKEN`. Change both together. With `VITE_DEV_MOCK=1` the local API serves samples from `api/dev/link-stats.mjs`; keep their shape equal to the Worker's `/stats`.

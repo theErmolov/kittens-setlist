@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { summarizeLinkHits } from '../src/lib/linkStats.ts';
+import { LINK_TARGETS, summarizeLinkHits } from '../src/lib/linkStats.ts';
+import { sampleLinkStats } from '../api/dev/link-stats.mjs';
 
 test('link hits add up overall, by source (busiest first) and by day (newest first)', () => {
   const { total, sources, days } = summarizeLinkHits([
@@ -17,4 +18,14 @@ test('link hits add up overall, by source (busiest first) and by day (newest fir
 
 test('no hits give zero totals and no rows', () => {
   assert.deepEqual(summarizeLinkHits([]), { total: { open: 0, chat: 0, news: 0, insta: 0, concerts: 0 }, sources: [], days: [] });
+});
+
+test('the local samples have the shape the page reads, and no click in the future', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z');
+  const { totals, recent } = sampleLinkStats(30, now);
+  const { total, days } = summarizeLinkHits(totals);
+  assert.ok(total.open > total.chat && total.chat > 0);
+  assert.ok(days.length > 7 && days.length <= 30);
+  assert.ok(recent.length > 0 && recent.length <= 100);
+  assert.ok(recent.every(c => Date.parse(c.at) <= now && LINK_TARGETS.includes(c.target)));
 });
