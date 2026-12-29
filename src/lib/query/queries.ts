@@ -18,6 +18,7 @@ export const keys = {
   rehearsal: (id: string) => ['rehearsals', id] as const,
   users: ['users'] as const,
   audit: ['audit-log'] as const,
+  linkStats: ['link-stats'] as const,
   budget: ['budget'] as const,
   inventory: ['inventory'] as const,
   printJobs: ['print', 'jobs'] as const,

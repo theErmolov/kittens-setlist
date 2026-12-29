@@ -29,6 +29,14 @@ export const auditPageQuery = (limit: number, cursor: string | undefined, enable
   staleTime: 0,
 });
 
+// ─── Links page statistics (admin) ─────────────────────────────────────────────
+
+export const linkStatsQuery = (days: number, enabled: boolean) => queryOptions({
+  queryKey: [...keys.linkStats, days] as const,
+  queryFn: () => api.getLinkStats(days),
+  enabled,
+});
+
 // ─── Users / musicians (admin) ─────────────────────────────────────────────────
 
 export function useAdminUserMutations() {

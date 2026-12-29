@@ -67,6 +67,27 @@ export interface Setlist {
 export type SetlistMeta = Omit<Setlist, 'entries' | 'subsets'>;
 export type SetlistSummary = SetlistMeta & { songIds: string[]; songCount: number; totalMinutes: number };
 
+/** One daily total of links.kittens.band; `target` is 'open' for a page view, otherwise the clicked button. */
+export interface LinkHit {
+  day: string;
+  source: string;
+  target: string;
+  count: number;
+}
+
+/** One page view or click with its exact time; anonymous. */
+export interface LinkClick {
+  at: string;
+  source: string;
+  target: string;
+}
+
+/** `recent` holds the latest clicks only, newest first; `totals` covers the whole period. */
+export interface LinkStats {
+  totals: LinkHit[];
+  recent: LinkClick[];
+}
+
 export interface AuditLogEntry {
   sk: string;
   timestamp: string;

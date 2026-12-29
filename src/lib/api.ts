@@ -3,7 +3,7 @@
  * To swap the backend, only this file needs to change.
  */
 import { PUBLIC_API_URL } from '$env/static/public';
-import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, BudgetEntry, InventoryCategory, InventoryFields, InventoryItem, PresenceEntry, PrintAgentInfo, PrintJob, PrintJobDetail } from '$lib/types';
+import type { Rehearsal, RehearsalDraft, Song, Setlist, SetlistSummary, SetlistEntry, SetlistSubset, BandMusician, User, UserRole, UserStatus, Instrument, LearningStage, AuditLogEntry, LinkStats, BudgetEntry, InventoryCategory, InventoryFields, InventoryItem, PresenceEntry, PrintAgentInfo, PrintJob, PrintJobDetail } from '$lib/types';
 import { getToken } from '$lib/auth';
 import { ApiError } from '$lib/apiError';
 export { ApiError, isAuthError } from '$lib/apiError';
@@ -170,6 +170,10 @@ export async function getAuditLog(limit: number, cursor?: string): Promise<{ ite
   const params = new URLSearchParams({ limit: String(limit) });
   if (cursor) params.set('cursor', cursor);
   return req(`/auth/audit-log?${params}`);
+}
+
+export async function getLinkStats(days: number): Promise<LinkStats> {
+  return req(`/link-stats?days=${days}`);
 }
 
 // ─── Inventory (admin only) ─────────────────────────────────────────────────────

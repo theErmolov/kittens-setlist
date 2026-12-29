@@ -8,6 +8,7 @@ export { rehearsalNotificationsHandler } from './handlers/rehearsal-notification
 import { rehearsalsHandler } from './handlers/rehearsals.js';
 import { budgetHandler } from './handlers/budget.js';
 import { inventoryHandler } from './handlers/inventory.js';
+import { linkStatsHandler } from './handlers/link-stats.js';
 import { printAgentHandler, printHandler } from './handlers/print.js';
 import { authHandler, resolveAuth } from './handlers/auth.js';
 import { presenceHandler } from './handlers/presence.js';
@@ -87,6 +88,11 @@ const route = async (event: APIGatewayProxyEventV2) => {
   if (path === '/inventory' || path.startsWith('/inventory/')) {
     if (!user!.isAdmin) return err('Forbidden', 403);
     return inventoryHandler(event, path, user!);
+  }
+  // Statistics of the public links page
+  if (path === '/link-stats') {
+    if (!user!.isAdmin) return err('Forbidden', 403);
+    return linkStatsHandler(event);
   }
   // Label printing belongs to the admin inventory
   if (path.startsWith('/print/')) {

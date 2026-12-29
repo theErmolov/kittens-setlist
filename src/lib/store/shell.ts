@@ -175,6 +175,13 @@ export const auditStore = createStore<AuditState>(set => ({
   prev: () => set(s => ({ cursorStack: s.cursorStack.slice(0, -1) })),
 }));
 
+// ─── Admin: links page statistics ───────────────────────────────────────────────
+
+export const linkStatsStore = createStore<{ days: number; setDays: (days: number) => void }>(set => ({
+  days: 30,
+  setDays: days => set({ days }),
+}));
+
 // ─── Budget page + entry modal ──────────────────────────────────────────────────
 
 export interface BudgetDraft {
@@ -283,4 +290,5 @@ if (browser) {
 
 persistChoices(peopleStore, 'people', ['showArchived']);
 persistChoices(auditStore, 'audit', ['pageSize']);
+persistChoices(linkStatsStore, 'link-stats', ['days']);
 persistChoices(budgetStore, 'budget', ['sorting']);

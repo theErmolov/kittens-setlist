@@ -27,6 +27,7 @@ Globals:
         PRESENCE_TABLE: !Ref PresenceTable
         RECEIPTS_BUCKET: !Ref ReceiptsBucket
         TELEGRAM_BOT_TOKEN: !Ref TelegramBotToken
+        LINK_STATS_TOKEN: !Ref LinkStatsToken
         AUTH_APPROVAL_TELEGRAM_ID: !Ref AuthApprovalTelegramId
         REHEARSAL_GROUP_CHAT_ID: !Ref RehearsalGroupChatId
         NOTIFICATIONS_TABLE: !Ref NotificationsTable
@@ -41,6 +42,11 @@ Parameters:
     Type: String
     NoEcho: true
     Description: Telegram bot token from BotFather
+  LinkStatsToken:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Reads the statistics of links.kittens.band (STATS_TOKEN of the kittens-links Worker); empty disables the admin page
   AuthApprovalTelegramId:
     Type: String
     Default: '165854464'
