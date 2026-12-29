@@ -9,7 +9,8 @@
   import * as ToggleGroup from '$components/ui/toggle-group';
   import { authLoading, currentUser } from '$lib/auth';
   import { lang, t } from '$lib/i18n';
-  import { DIRECT_SOURCE, LINK_TARGETS, summarizeLinkHits, type LinkStatsRow, type LinkTarget } from '$lib/linkStats';
+  import { buildLinkCharts, DIRECT_SOURCE, LINK_TARGETS, OTHER_SOURCES, summarizeLinkHits, type LinkStatsRow, type LinkTarget } from '$lib/linkStats';
+  import LinkStatsChart from '$components/admin/LinkStatsChart.svelte';
   import { linkStatsQuery } from '$lib/query/shell';
   import { useStore } from '$lib/store/bridge';
   import { linkStatsStore } from '$lib/store/shell';
@@ -18,7 +19,10 @@
   const stats = createQuery(() => linkStatsQuery($days, !$authLoading && $currentUser?.isAdmin === true));
   const summary = $derived(summarizeLinkHits(stats.data?.totals ?? []));
 
-  const sourceLabel = (source: string) => (source === DIRECT_SOURCE ? $t.admin.links.direct : source);
+  const charts = $derived(buildLinkCharts(stats.data?.totals ?? [], $days));
+
+  const sourceLabel = (source: string) => (source === DIRECT_SOURCE ? $t.admin.links.direct : source === OTHER_SOURCES ? $t.admin.links.other : source);
+  const targetLabel = (target: string) => $t.admin.links.targets[target as LinkTarget] ?? target;
   const dayLabel = (day: string) => new Intl.DateTimeFormat($lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' }).format(new Date(day));
   const timeLabel = (at: string) => new Intl.DateTimeFormat($lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Berlin' }).format(new Date(at));
 </script>
@@ -65,6 +69,10 @@
           </Card>
         {/each}
       </div>
+      <div class="grid grid-cols-1 gap-4 mid:grid-cols-2">
+        <LinkStatsChart id="sources" title={$t.admin.links.visitsBySource} days={charts.days} series={charts.sources} label={sourceLabel} />
+        <LinkStatsChart id="targets" title={$t.admin.links.clicksByButton} days={charts.days} series={charts.targets} label={targetLabel} />
+      </div>
       <div class="max-mid:-mx-3">{@render breakdown($t.admin.links.source, summary.sources, sourceLabel)}</div>
       <div class="max-mid:-mx-3">{@render breakdown($t.admin.links.day, summary.days, dayLabel)}</div>
       {#if stats.data?.recent.length}
@@ -78,7 +86,7 @@
                 <Table.Row>
                   <Table.Cell class="tabular-nums">{timeLabel(click.at)}</Table.Cell>
                   <Table.Cell class="max-mid:whitespace-normal max-mid:break-words">{sourceLabel(click.source)}</Table.Cell>
-                  <Table.Cell>{$t.admin.links.targets[click.target as LinkTarget] ?? click.target}</Table.Cell>
+                  <Table.Cell>{targetLabel(click.target)}</Table.Cell>
                 </Table.Row>
               {/each}
             </Table.Body>

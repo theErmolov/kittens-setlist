@@ -177,9 +177,28 @@ export const auditStore = createStore<AuditState>(set => ({
 
 // ─── Admin: links page statistics ───────────────────────────────────────────────
 
-export const linkStatsStore = createStore<{ days: number; setDays: (days: number) => void }>(set => ({
+export type LinkChart = 'sources' | 'targets';
+
+interface LinkStatsState {
+  days: number;
+  /** Series switched off in each chart. */
+  hidden: Record<LinkChart, string[]>;
+  /** The day whose numbers are shown over a chart. */
+  active: { chart: LinkChart; index: number } | null;
+  setDays: (days: number) => void;
+  toggleSeries: (chart: LinkChart, key: string) => void;
+  setActive: (active: LinkStatsState['active']) => void;
+}
+
+export const linkStatsStore = createStore<LinkStatsState>(set => ({
   days: 30,
-  setDays: days => set({ days }),
+  hidden: { sources: [], targets: [] },
+  active: null,
+  setDays: days => set({ days, active: null }),
+  toggleSeries: (chart, key) => set(s => ({
+    hidden: { ...s.hidden, [chart]: s.hidden[chart].includes(key) ? s.hidden[chart].filter(k => k !== key) : [...s.hidden[chart], key] },
+  })),
+  setActive: active => set({ active }),
 }));
 
 // ─── Budget page + entry modal ──────────────────────────────────────────────────

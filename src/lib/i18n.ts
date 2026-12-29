@@ -274,7 +274,7 @@ const strings = {
       auditLog: 'Audit Log',
       links: {
         nav: 'Links', period: 'Period', days: '{n} days', empty: 'Nobody has opened the links page in this period.',
-        source: 'Source', day: 'Day', recent: 'Latest clicks', action: 'What', direct: 'Unmarked (business cards)',
+        source: 'Source', day: 'Day', recent: 'Latest clicks', visitsBySource: 'Visits by source', clicksByButton: 'Clicks by button', other: 'Other', action: 'What', direct: 'Unmarked (business cards)',
         hint: 'To tell sources apart, share the address with a mark: links.kittens.band/?from=insta',
         targets: { open: 'Visits', chat: 'Chat', news: 'News', insta: 'Instagram', concerts: 'Concerts' },
       },
@@ -601,7 +601,7 @@ const strings = {
       auditLog: 'Журнал изменений',
       links: {
         nav: 'Ссылки', period: 'Период', days: '{n} дней', empty: 'За этот период страницу со ссылками никто не открывал.',
-        source: 'Откуда', day: 'День', recent: 'Последние клики', action: 'Что', direct: 'Без метки (визитки)',
+        source: 'Откуда', day: 'День', recent: 'Последние клики', visitsBySource: 'Заходы по источникам', clicksByButton: 'Клики по кнопкам', other: 'Другие', action: 'Что', direct: 'Без метки (визитки)',
         hint: 'Чтобы различать источники, давайте адрес с меткой: links.kittens.band/?from=insta',
         targets: { open: 'Заходы', chat: 'Чат', news: 'Анонсы', insta: 'Инста', concerts: 'Концерты' },
       },
